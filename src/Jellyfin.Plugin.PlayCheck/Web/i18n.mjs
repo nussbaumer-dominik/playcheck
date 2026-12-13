@@ -83,7 +83,8 @@ const strings = {
         upToChannels: 'up to {channels} channels',
         upToResolution: 'up to {width}×{height}',
         noClients: 'No clients recorded yet. Open a movie or episode in a client (or play something), then reload this page.',
-        loadFailed: 'Could not load clients: {message}'
+        loadFailed: 'Could not load clients: {message}',
+        selfFailed: 'Could not register this browser: {message}'
     },
     de: {
         onDevice: 'Auf diesem Gerät',
@@ -165,7 +166,8 @@ const strings = {
         upToChannels: 'bis {channels} Kanäle',
         upToResolution: 'bis {width}×{height}',
         noClients: 'Noch keine Clients erfasst. Öffne einen Film oder eine Folge in einem Client (oder spiel etwas ab) und lade diese Seite neu.',
-        loadFailed: 'Clients konnten nicht geladen werden: {message}'
+        loadFailed: 'Clients konnten nicht geladen werden: {message}',
+        selfFailed: 'Dieser Browser konnte nicht erfasst werden: {message}'
     }
 };
 
