@@ -112,6 +112,21 @@ function render(page, result) {
     if (p) page.querySelector('.itemMiscInfo-primary')?.append(p);
 }
 
+/**
+ * The bitrate jellyfin-web plays with: the quality picked in Settings → Playback.
+ * Mirrors jellyfin-web's appSettings, which reads these localStorage keys.
+ */
+export function savedMaxBitrate(storage, isInNetwork, mediaType, profileMax) {
+    if (isInNetwork && mediaType === 'Audio') return 150000000;
+    // Auto (the default): playback measures the connection first, and the saved value may be an old fixed choice.
+    if (storage.getItem(`enableautobitratebitrate-${mediaType}-${isInNetwork}`) !== 'false') return profileMax;
+    return parseInt(storage.getItem(`maxbitrate-${mediaType}-${isInNetwork}`) || '0', 10) || 1500000;
+}
+
+// Changes when the user edits the quality settings, so a cached verdict is re-checked.
+const bitrateSettings = () => Object.keys(localStorage).filter(k => /^(maxbitrate|enableautobitratebitrate)-/.test(k)).sort()
+    .map(k => k + '=' + localStorage.getItem(k)).join();
+
 // jellyfin-web does not expose its device profile, so find its appHost module in the webpack runtime.
 // That is the exact profile the client sends when it starts playback (including desktop/TV wrapper apps).
 let profilePromise = null;
@@ -143,6 +158,8 @@ async function check(itemId, sourceId, audioIndex, subtitleIndex) {
     const item = await api.getItem(userId, itemId);
     if (item.MediaType !== 'Video' && item.MediaType !== 'Audio') return null;
     const profile = await getProfile(item);
+    // Only filled after jellyfin-web first plays something; fetch it (cached) like playback does.
+    const endpoint = await api.getEndpointInfo().catch(() => ({}));
     const info = await api.ajax({
         type: 'POST',
         url: api.getUrl(`Items/${itemId}/PlaybackInfo`),
@@ -151,7 +168,7 @@ async function check(itemId, sourceId, audioIndex, subtitleIndex) {
         data: JSON.stringify({
             UserId: userId,
             DeviceProfile: profile,
-            MaxStreamingBitrate: profile.MaxStreamingBitrate,
+            MaxStreamingBitrate: savedMaxBitrate(localStorage, endpoint.IsInNetwork, item.MediaType, profile.MaxStreamingBitrate),
             MediaSourceId: sourceId || undefined,
             AudioStreamIndex: audioIndex,
             SubtitleStreamIndex: subtitleIndex,
@@ -174,7 +191,7 @@ async function tick() {
     const sourceId = val('selectSource');
     const audio = num(val('selectAudio'));
     const subtitle = num(val('selectSubtitles'));
-    const key = [id, sourceId, audio, subtitle].join('|');
+    const key = [id, sourceId, audio, subtitle, bitrateSettings()].join('|');
     const state = page.playCheck;
 
     if (state && state.key === key) {
