@@ -4,11 +4,11 @@ A Jellyfin plugin that answers two questions:
 
 1. **Will this item direct play here?** On a movie or episode detail page in the web client, a strip shows **Direct Play**, **Direct Stream** (remux only) or **Transcode**, with a cell each for container, video, audio and subtitles saying what is copied, converted and why. It re-checks as soon as you pick another version, audio track or subtitle track.
 
-   ![detail page](docs/detail-page.png)
+   <img src="docs/detail-page.png" alt="detail page" width="100%">
 
 2. **What can each client play?** A dashboard page shows a matrix of every client the server has seen against common codecs, subtitle formats and limits. Click a client for its codec limits in plain language, what it gets when converted, and its raw device profile.
 
-   ![clients page](docs/clients.png)
+   <img src="docs/clients.png" alt="clients page" width="100%">
 
 Both take their colours from the active Jellyfin theme (tested with dark and light) and follow the display language. Translations: English and German; to add one, copy the `en` block in [`i18n.mjs`](src/Jellyfin.Plugin.PlayCheck/Web/i18n.mjs).
 
