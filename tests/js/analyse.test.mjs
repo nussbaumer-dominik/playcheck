@@ -1,7 +1,11 @@
 // Run with: node --test tests/js/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyse, category, savedMaxBitrate } from '../../src/Jellyfin.Plugin.PlayCheck/Web/playcheck.mjs';
+import { analyse, category, playable, savedMaxBitrate } from '../../src/Jellyfin.Plugin.PlayCheck/Web/playcheck.mjs';
+
+test('only playable items get a strip', () => {
+    assert.deepEqual(['Video', 'Audio', 'Unknown', 'Photo', undefined].map(MediaType => playable({ MediaType })), [true, true, false, false, false]);
+});
 
 const streams = [
     { Type: 'Video', Index: 0, Codec: 'hevc', Profile: 'Main 10', BitDepth: 10, VideoRangeType: 'HDR10' },

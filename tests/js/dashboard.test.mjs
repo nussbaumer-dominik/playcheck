@@ -73,7 +73,7 @@ function fakeWeb(t, { items = [{ Id: 'i1' }], clients = [], getItems } = {}) {
             getUrl: p => p,
             getJSON: async () => { calls.lists++; return clients; },
             getItems: getItems || (async () => ({ Items: items })),
-            getItem: async () => ({ MediaType: 'Video' }),
+            getItem: async (userId, id) => ({ Id: id, MediaType: 'Video' }),
             getEndpointInfo: async () => ({ IsInNetwork: true }),
             ajax: async o => { calls.posts.push(o); return { ErrorCode: 'NoCompatibleStream' }; }
         }
