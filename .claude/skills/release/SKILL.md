@@ -51,7 +51,17 @@ Name the commits or hunks that decided it. The new version is `$LAST` with that 
 
 ## 3. Draft the notes and confirm
 
-Use the style of the earlier tag messages (`git tag -l 'v*' --format='%(refname:short)%0a%(contents)'`): one summary line, a blank line, then short `- ` bullets about what users notice. No commit hashes, no internal refactors.
+Write one summary line, a blank line, then the changes grouped by screen: a `- <Screen>` bullet per screen (e.g. `Clients page`, `Detail page`), with short nested `  - ` bullets about what users notice there. Changes that aren't on one screen go under `- General`. No commit hashes, no internal refactors. Example:
+
+```
+Clients page registers your browser; more accurate detail-page check
+
+- Clients page
+  - The browser you view it in is added to the list automatically if it isn't there yet
+- Detail page
+  - Checks with the quality set in Settings → Playback, not the 120 Mbps profile maximum
+  - The status pill keeps its padding
+```
 
 Show the user the version, the reason for the bump, the notes, and the open PRs that would be left out. Use AskUserQuestion with these options: proceed, use a different bump, or edit the notes. Don't go on until the user agrees.
 
