@@ -16,7 +16,7 @@ public class ScriptInjectionStartupFilter : IStartupFilter
         next(app);
     };
 
-    private static async Task InjectAsync(HttpContext ctx, RequestDelegate next)
+    internal static async Task InjectAsync(HttpContext ctx, RequestDelegate next)
     {
         var path = ctx.Request.Path.Value ?? string.Empty;
         if (!HttpMethods.IsGet(ctx.Request.Method)

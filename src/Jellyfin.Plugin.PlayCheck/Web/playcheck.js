@@ -132,6 +132,12 @@
         return analyse(source, audioIndex, subtitleIndex);
     }
 
+    // Unit tests (node) load this file as a module: export the pure logic, skip the browser loop.
+    if (typeof module === 'object' && module.exports) {
+        module.exports = { analyse, category, label };
+        return;
+    }
+
     // shortcut: polls once a second instead of hooking jellyfin-web's router; cheap, and survives web client updates.
     setInterval(async () => {
         const page = document.querySelector('.itemDetailPage:not(.hide)');

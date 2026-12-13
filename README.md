@@ -11,7 +11,7 @@ A Jellyfin plugin that answers two questions:
 
 1. Dashboard → **Plugins** → **Catalog / Repositories** → add a repository:
    - Name: `PlayCheck`
-   - URL: `https://raw.githubusercontent.com/nussbaumer-dominik/jellyfin-plugin-playcheck/main/manifest.json`
+   - URL: `https://raw.githubusercontent.com/nussbaumer-dominik/playcheck/main/manifest.json`
 2. Install **PlayCheck** from the catalog and restart Jellyfin.
 3. Reload the web client in your browser (hard refresh) so it picks up the PlayCheck script.
 
@@ -33,15 +33,14 @@ Requires Jellyfin **12.4**.
 - The web client doesn't publish its device profile, so the script finds it inside the web client's bundled code. A future web client update could break that; the box then says "check failed" instead of guessing.
 - Bitrate: the check uses the client's maximum bitrate from its profile, not a lower quality you pick in the player.
 
-## Build
+## Development
 
-Requires Docker (the .NET 10 SDK runs in a container):
+- Tests: `dotnet test --project tests/Jellyfin.Plugin.PlayCheck.Tests` (C#, .NET 10 SDK) and `node --test tests/js/*.test.js` (detail-page logic). CI runs both on every push and pull request.
+- Release: push an annotated tag. The release workflow runs the tests, builds `playcheck_<version>.0.zip`, publishes the GitHub release and adds the version (with its MD5) to `manifest.json` on `main`.
 
-```bash
-./release.sh 1.0.1 "What changed"
-```
-
-This builds `artifacts/playcheck_<version>.0.zip` and adds the version, with its MD5 checksum, to `manifest.json`. Then commit, push, and attach the zip to a GitHub release tagged `v<version>`.
+  ```bash
+  git tag -a v1.1.0 -m "What changed" && git push origin v1.1.0
+  ```
 
 ## License
 
