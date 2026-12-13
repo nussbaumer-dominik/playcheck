@@ -114,10 +114,10 @@ function render(page, result) {
 
 // jellyfin-web does not expose its device profile, so find its appHost module in the webpack runtime.
 // That is the exact profile the client sends when it starts playback (including desktop/TV wrapper apps).
-// Only the module is cached: the profile depends on the item and on the current playback settings.
-let hostPromise = null;
+// Only the lookup is cached: the profile itself depends on the item.
+let appHostPromise = null;
 function getProfile(item) {
-    hostPromise ||= (async () => {
+    appHostPromise ||= (async () => {
         const chunk = window.webpackChunk || Object.keys(window).filter(k => k.startsWith('webpackChunk')).map(k => window[k])[0];
         if (!chunk) throw new Error('web client internals not found');
         let req;
@@ -134,14 +134,20 @@ function getProfile(item) {
         }
         throw new Error('device profile not found in web client');
     })();
-    hostPromise.catch(() => { hostPromise = null; });
-    return hostPromise.then(host => host.getDeviceProfile(item));
+    appHostPromise.catch(() => { appHostPromise = null; });
+    return appHostPromise.then(appHost => appHost.getDeviceProfile(item));
 }
 
 /** Only items with something to play get a strip (not series, seasons, people ...). */
 export const playable = item => item.MediaType === 'Video' || item.MediaType === 'Audio';
 
-async function check(item, sourceId, audioIndex, subtitleIndex) {
+/** For callers without the item at hand (the clients page). Null when the item has nothing to play. */
+export async function check(itemId, sourceId, audioIndex, subtitleIndex) {
+    const item = await window.ApiClient.getItem(window.ApiClient.getCurrentUserId(), itemId);
+    return playable(item) ? checkItem(item, sourceId, audioIndex, subtitleIndex) : null;
+}
+
+async function checkItem(item, sourceId, audioIndex, subtitleIndex) {
     const api = window.ApiClient;
     const userId = api.getCurrentUserId();
     const profile = await getProfile(item);
@@ -216,7 +222,7 @@ async function tick() {
         // Series, seasons, people etc. have nothing to play: show no strip, not even the placeholder
         if (playable(item)) {
             render(page, { loading: true });
-            result = await check(item, sourceId, audio, subtitle);
+            result = await checkItem(item, sourceId, audio, subtitle);
         }
     } catch (e) {
         // retryAt: a failed request is tried again instead of staying on the page for good
@@ -228,7 +234,9 @@ async function tick() {
     else clear(page);
 }
 
-if (typeof document !== 'undefined') {
+// The flag keeps a second copy of this module (loaded under another URL) from polling too.
+if (typeof document !== 'undefined' && !window.playCheckStarted) {
+    window.playCheckStarted = true;
     // Track changes re-check at once; the interval catches navigation between items.
     document.addEventListener('change', e => {
         if (e.target instanceof HTMLSelectElement && e.target.closest('.itemDetailPage')) tick();

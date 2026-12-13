@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ROWS, limits, transcodeTarget, deviceIcon } from '../../src/Jellyfin.Plugin.PlayCheck/Web/dashboard.mjs';
+import { ROWS, limits, transcodeTarget, deviceIcon, registerSelf, load } from '../../src/Jellyfin.Plugin.PlayCheck/Web/dashboard.mjs';
 
 // A real device profile sent by Jellyfin Web 12.4 in Chrome on macOS.
 const chrome = JSON.parse(readFileSync(new URL('./fixtures/chrome-web-profile.json', import.meta.url)));
@@ -59,4 +59,62 @@ test('range conditions honour their operator', () => {
     assert.equal(row('HEVC HDR', withRange('NotEquals', 'DOVI')), true);
     assert.equal(row('Dolby Vision', withRange('EqualsAny', 'SDR|HDR10|DOVI')), true);
     assert.equal(row('HEVC HDR', withRange('EqualsAny', 'SDR|HLG')), false);
+});
+
+// A stand-in for jellyfin-web: its webpack runtime (one module exporting an appHost) and its ApiClient.
+function fakeWeb(t, { items = [{ Id: 'i1' }], clients = [], getItems } = {}) {
+    const calls = { posts: [], lists: 0, shown: [], profile: { MaxStreamingBitrate: 1 } };
+    const req = Object.assign(() => ({ appHost: { getDeviceProfile: async () => calls.profile } }), { m: { 1: () => 'getDeviceProfile' } });
+    globalThis.window = {
+        webpackChunk: { push: ([, , cb]) => cb(req) },
+        ApiClient: {
+            getCurrentUserId: () => 'u',
+            deviceId: () => 'd1',
+            getUrl: p => p,
+            getJSON: async () => { calls.lists++; return clients; },
+            getItems: getItems || (async () => ({ Items: items })),
+            getItem: async (userId, id) => ({ Id: id, MediaType: 'Video' }),
+            ajax: async o => { calls.posts.push(o); return { ErrorCode: 'NoCompatibleStream' }; }
+        }
+    };
+    t.after(() => { delete globalThis.window; });
+    calls.show = (host, list, note) => calls.shown.push({ list, note });
+    return calls;
+}
+
+test('registerSelf sends this browser\'s profile through PlaybackInfo', async t => {
+    const calls = fakeWeb(t);
+    await registerSelf();
+    assert.equal(calls.posts[0].url, 'Items/i1/PlaybackInfo');
+    assert.deepEqual(JSON.parse(calls.posts[0].data).DeviceProfile, calls.profile);
+});
+
+test('registerSelf sends nothing for an empty library', async t => {
+    const calls = fakeWeb(t, { items: [] });
+    await registerSelf();
+    assert.equal(calls.posts.length, 0);
+});
+
+test('load shows the stored list first, then registers and reloads', async t => {
+    const calls = fakeWeb(t);
+    await load(null, calls.show);
+    assert.equal(calls.posts.length, 1);
+    assert.equal(calls.lists, 2);
+    assert.equal(calls.shown.length, 2);
+});
+
+test('load keeps the list and says why when registering fails', async t => {
+    const calls = fakeWeb(t, { clients: [{ DeviceId: 'tv' }], getItems: async () => { throw new Error('boom'); } });
+    t.mock.method(console, 'warn', () => {});
+    await load(null, calls.show);
+    assert.equal(calls.lists, 1);
+    assert.deepEqual(calls.shown[1].list, [{ DeviceId: 'tv' }]);
+    assert.match(calls.shown[1].note, /boom/);
+});
+
+test('load does not register a browser that is already listed', async t => {
+    const calls = fakeWeb(t, { clients: [{ DeviceId: 'd1' }] });
+    await load(null, calls.show);
+    assert.equal(calls.posts.length, 0);
+    assert.equal(calls.shown.length, 1);
 });
