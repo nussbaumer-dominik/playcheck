@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.1.0.0",
+        "changelog": "Redesigned detail page and clients dashboard\n\n- Detail page: summary strip with a cell per stream (container, video, audio, subtitles) and a status pill; re-checks instantly when you change version, audio or subtitle track\n- Clients dashboard: codec matrix across all clients with a details panel\n- Follows the active Jellyfin theme and display language (English, German)",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/nussbaumer-dominik/playcheck/releases/download/v1.1.0/playcheck_1.1.0.0.zip",
+        "checksum": "c221488599e7ee1f3a14c67ad37a3958",
+        "timestamp": "2026-12-13T14:23:55Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "Initial release",
         "targetAbi": "12.4.0.0",
