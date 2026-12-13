@@ -23,7 +23,8 @@ const css = `
 @media (max-width: 50em) {
   .pc-verdict { flex-basis: 100%; padding: 0 0 .9em; border-right: 0; border-bottom: 1px solid var(--jf-palette-divider, rgba(255,255,255,.12)); }
 }
-.pc-pill { display: inline-flex; align-items: center; gap: .4em; padding: 0 .6em 0 .5em; border-radius: 1em; font-size: .87em; font-weight: 600;
+/* doubled class beats jellyfin-web's .mediaInfoItem { padding: 0 }, whichever stylesheet loads last */
+.pc-pill.pc-pill { display: inline-flex; align-items: center; gap: .4em; padding: 0 .6em 0 .5em; border-radius: 1em; font-size: .87em; font-weight: 600;
   line-height: 1.6; color: rgb(var(--pc-tone)); background: rgb(var(--pc-tone) / .15); }
 .pc-pill::before { content: ''; width: .45em; height: .45em; border-radius: 50%; background: currentColor; }
 
