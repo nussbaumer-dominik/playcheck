@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/nussbaumer-dominik/playcheck/main/docs/plugin-image.png",
     "versions": [
       {
+        "version": "1.2.0.0",
+        "changelog": "Clients page registers your browser; more accurate detail-page check\n\n- Clients page\n  - The browser you view it in is added to the list automatically if it isn't there yet\n- Detail page\n  - Checks with the quality set in Settings \u2192 Playback, not the 120 Mbps profile maximum\n  - No strip on series, season and person pages; missing episodes show \"Not playable\"\n  - A failed check is retried, and the strip stays put when navigating between items\n  - Clearer labels for streams that stay unchanged and for subtitles the player renders\n  - The status pill keeps its padding",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/nussbaumer-dominik/playcheck/releases/download/v1.2.0/playcheck_1.2.0.0.zip",
+        "checksum": "3043f344c8620499e29d466a18311b7e",
+        "timestamp": "2026-12-13T15:44:30Z"
+      },
+      {
         "version": "1.1.0.0",
         "changelog": "Redesigned detail page and clients dashboard\n\n- Detail page: summary strip with a cell per stream (container, video, audio, subtitles) and a status pill; re-checks instantly when you change version, audio or subtitle track\n- Clients dashboard: codec matrix across all clients with a details panel\n- Follows the active Jellyfin theme and display language (English, German)",
         "targetAbi": "12.4.0.0",
