@@ -18,13 +18,14 @@ gh pr list --state all --search 'Release v in:title' --json number,title,state,m
 ```
 
 - An **open** `Release vX.Y.Z` PR: report it and stop. The user has to merge or close it first.
-- A **merged** `Release vX.Y.Z` PR and no `vX.Y.Z` tag: go to step 5.
+- A **merged** `Release vX.Y.Z` PR and no `vX.Y.Z` tag **on origin** (`git ls-remote --tags origin refs/tags/vX.Y.Z` prints nothing): go to step 5. A local tag alone doesn't count, because a push that failed in step 5 leaves one behind.
 - Otherwise start at step 1.
 
 ## 1. Collect the changes
 
 ```bash
-LAST=$(git tag -l 'v*' --sort=-v:refname | head -1)
+# last published tag; local-only tags from a failed push don't count
+LAST=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/##' | sort -V | tail -1)
 git log --oneline "$LAST"..origin/main
 git diff --stat "$LAST"..origin/main
 git diff "$LAST"..origin/main -- src/
@@ -55,10 +56,13 @@ Show the user the version, the reason for the bump, the notes, and the open PRs 
 
 ## 4. Open the release PR
 
+If `git status --porcelain` prints anything, stop and ask the user to commit or set those changes aside. They weren't part of the reviewed diff and must not end up in the release branch.
+
 ```bash
 git switch -c release/vX.Y.Z origin/main
 # set <Version>X.Y.Z</Version> in src/Jellyfin.Plugin.PlayCheck/Jellyfin.Plugin.PlayCheck.csproj
-git commit -am "Release vX.Y.Z"
+git add src/Jellyfin.Plugin.PlayCheck/Jellyfin.Plugin.PlayCheck.csproj
+git commit -m "Release vX.Y.Z"
 git push -u origin release/vX.Y.Z
 ```
 
@@ -79,6 +83,8 @@ gh pr view <n> --json body,mergeCommit
 The notes are the body text above `<!-- release-notes-end -->`, trimmed. Write them to a file. Check that the merge commit is on `origin/main` (`git merge-base --is-ancestor <sha> origin/main`).
 
 Ask the user once before pushing: "Push tag vX.Y.Z on <sha> to publish the release?" Then run:
+
+If a local `vX.Y.Z` tag is already there from an earlier failed push, push it again when it points at `<sha>` (`git rev-parse vX.Y.Z^{commit}`). If it points somewhere else, ask the user before you delete it. Otherwise:
 
 ```bash
 git tag -a vX.Y.Z <sha> -F <notes-file>     # annotated: the workflow reads the tag message
