@@ -1,12 +1,12 @@
 ---
 name: release
-description: Cut a PlayCheck release. Reads the changes since the last v* tag, picks a major/minor/patch bump, drafts release notes, opens a release PR, and tags the merged PR so .github/workflows/release.yml publishes it.
+description: Cut a PlayCheck release. Reads the changes since the last v* tag, picks a major/minor/patch bump, drafts release notes, and opens a release PR; merging it publishes the release through .github/workflows/release.yml.
 disable-model-invocation: true
 ---
 
 # Release PlayCheck
 
-A pushed `vX.Y.Z` tag on `main` is what publishes a release. [release.yml](../../../.github/workflows/release.yml) builds the zip, creates the GitHub release with the tag message as its notes, and commits the new entry to `manifest.json` on `main`. This skill decides the version, gets the release reviewed in a PR, and then pushes the tag.
+Merging a PR titled `Release vX.Y.Z` into `main` publishes a release: [release.yml](../../../.github/workflows/release.yml) tags the merge commit with the PR body above `<!-- release-notes-end -->` as the tag message, builds the zip, creates the GitHub release with those notes, and commits the new entry to `manifest.json` on `main`. A pushed annotated `vX.Y.Z` tag does the same and is the fallback. This skill decides the version and opens the release PR.
 
 Never add AI attribution to commits, PR bodies or tag messages.
 
@@ -18,7 +18,8 @@ gh pr list --state all --search 'Release v in:title' --json number,title,state,m
 ```
 
 - An **open** `Release vX.Y.Z` PR: report it and stop. The user has to merge or close it first.
-- A **merged** `Release vX.Y.Z` PR and no `vX.Y.Z` tag **on origin** (`git ls-remote --tags origin refs/tags/vX.Y.Z` prints nothing): go to step 5. A local tag alone doesn't count, because a push that failed in step 5 leaves one behind.
+- A **merged** `Release vX.Y.Z` PR and no `vX.Y.Z` tag **on origin** (`git ls-remote --tags origin refs/tags/vX.Y.Z` prints nothing): the workflow didn't tag it. Look at its run (`gh run list --workflow release.yml --limit 3`), show the failure, then go to step 5. A local tag alone doesn't count, because a push that failed in step 5 leaves one behind.
+- A **merged** `Release vX.Y.Z` PR whose tag is on origin but has no GitHub release (`gh release view vX.Y.Z` fails): the run is still going or failed after tagging (`gh run list --workflow release.yml --limit 3`). If it's running, say so and stop. If it failed, show `gh run view <id> --log-failed`, suggest re-running it (`gh run rerun <id> --failed`, which reuses the tag), and stop; don't move the tag without asking.
 - Otherwise start at step 1.
 
 ## 1. Collect the changes
@@ -72,9 +73,11 @@ Write the PR body to a file: the notes exactly, then a line `<!-- release-notes-
 gh pr create --base main --title "Release vX.Y.Z" --body-file <file>
 ```
 
-Give the user the PR link. Don't merge it yourself. The user merges it, and can edit the notes in the PR body before merging. Stop here; running `/release` again after the merge continues at step 5.
+Give the user the PR link. Don't merge it yourself. The user can edit the notes in the PR body, and merging publishes the release; nothing else to run. Keep the title exactly `Release vX.Y.Z`: the workflow reads the version from it. Stop here.
 
-## 5. Tag the merged PR (this publishes)
+## 5. Fallback: tag the merged PR by hand (this publishes)
+
+Only when the workflow didn't tag the merged PR (step 0).
 
 ```bash
 gh pr view <n> --json body,mergeCommit
