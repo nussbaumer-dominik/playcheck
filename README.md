@@ -46,7 +46,7 @@ Requires Jellyfin **12.4**.
 ## Development
 
 - Tests: `dotnet test --project tests/Jellyfin.Plugin.PlayCheck.Tests` (C#, .NET 10 SDK) and `node --test tests/js/*.test.mjs` (detail page, dashboard and translations). CI runs both on every push and pull request.
-- Release: push an annotated tag. The release workflow runs the tests, builds `playcheck_<version>.0.zip`, publishes the GitHub release and adds the version (with its MD5) to `manifest.json` on `main`.
+- Release: merge a PR titled `Release vX.Y.Z` into `main` (`/release` in Claude Code opens one). Its body above `<!-- release-notes-end -->` becomes the release notes. The release workflow tags the merge commit, runs the tests, builds `playcheck_<version>.0.zip`, publishes the GitHub release and adds the version (with its MD5) to `manifest.json` on `main`. Pushing an annotated tag does the same:
 
   ```bash
   git tag -a v1.1.0 -m "What changed" && git push origin v1.1.0

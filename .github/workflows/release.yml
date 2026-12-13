@@ -1,23 +1,57 @@
-# Push an annotated tag to release:  git tag -a v1.1.0 -m "What changed" && git push origin v1.1.0
+# Releases on either:
+# - merging a PR titled "Release vX.Y.Z" into main: tags the merge commit with the PR body (above <!-- release-notes-end -->) as notes
+# - pushing an annotated tag:  git tag -a v1.1.0 -m "What changed" && git push origin v1.1.0
 # Builds the zip, publishes a GitHub release, and adds the version to manifest.json on main.
 name: Release
 
 on:
   push:
     tags: ['v*']
+  pull_request:
+    types: [closed]
+    branches: [main]
 
 permissions:
   contents: write
 
 jobs:
   release:
+    if: github.event_name == 'push' || (github.event.pull_request.merged && startsWith(github.event.pull_request.title, 'Release v'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.ref }}
       # checkout turns annotated tags into lightweight ones; refetch to read the tag message
       - run: git fetch --force --tags
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Tag the merged release PR
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          TAG="$(printf '%s' "$TITLE" | sed -nE 's/^Release (v[0-9]+\.[0-9]+\.[0-9]+)$/\1/p')"
+          [ -n "$TAG" ] || { echo "::error::title must be exactly 'Release vX.Y.Z': $TITLE"; exit 1; }
+          printf '%s\n' "$BODY" | grep -q '<!-- release-notes-end -->' || { echo "::error::PR body lacks the <!-- release-notes-end --> line"; exit 1; }
+          printf '%s\n' "$BODY" | tr -d '\r' | sed '/<!-- release-notes-end -->/,$d' > tag-notes.md
+          grep -q '[^[:space:]]' tag-notes.md || { echo "::error::PR body has no release notes"; exit 1; }
+          # a re-run after a later step failed finds the tag already there
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            [ "$(git rev-parse "$TAG^{commit}")" = "$SHA" ] || { echo "::error::$TAG already exists on another commit"; exit 1; }
+          else
+            # whitespace cleanup: the default would drop markdown lines starting with '#'
+            git tag -a "$TAG" "$SHA" -F tag-notes.md --cleanup=whitespace
+          fi
+          # a tag pushed with GITHUB_TOKEN starts no workflow, so this run goes on to publish it
+          git push origin "$TAG"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+      - if: github.event_name == 'push'
+        run: echo "TAG=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
@@ -30,23 +64,21 @@ jobs:
           node --test tests/js/*.test.mjs
       - name: Build zip
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           dotnet publish src/Jellyfin.Plugin.PlayCheck -c Release -o publish -p:Version="$VERSION"
           ZIP="playcheck_${VERSION}.0.zip"
           (cd publish && zip "../$ZIP" Jellyfin.Plugin.PlayCheck.dll)
           ABI="$(grep -oP 'Include="Jellyfin.Controller" Version="\K[^"]+' src/Jellyfin.Plugin.PlayCheck/Jellyfin.Plugin.PlayCheck.csproj).0"
           { echo "VERSION=$VERSION"; echo "ZIP=$ZIP"; echo "ABI=$ABI"; echo "MD5=$(md5sum "$ZIP" | cut -d' ' -f1)"; } >> "$GITHUB_ENV"
-          git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > notes.md
+          git tag -l --format='%(contents)' "$TAG" > notes.md
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "$ZIP" --title "$GITHUB_REF_NAME" --notes-file notes.md
+        run: gh release create "$TAG" "$ZIP" --title "$TAG" --notes-file notes.md
       - name: Add version to manifest.json
         run: |
           git checkout main && git pull --ff-only
           python3 .github/scripts/update-manifest.py manifest.json "$VERSION.0" notes.md "$ABI" \
-            "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$ZIP" "$MD5"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "manifest: $GITHUB_REF_NAME"
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIP" "$MD5"
+          git commit -am "manifest: $TAG"
           git push origin main
