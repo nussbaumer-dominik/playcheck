@@ -47,3 +47,16 @@ test('transcode target and device icons', () => {
     assert.equal(deviceIcon('Jellyfin Web'), 'laptop');
     assert.equal(deviceIcon('Something else'), 'devices');
 });
+
+test('range conditions honour their operator', () => {
+    const base = { DirectPlayProfiles: [{ Type: 'Video', Container: 'mkv', VideoCodec: 'hevc' }] };
+    const withRange = (Condition, Value) => ({ ...base, CodecProfiles: [{ Type: 'Video', Codec: 'hevc', Conditions: [{ Property: 'VideoRangeType', Condition, Value }] }] });
+    assert.equal(row('Dolby Vision', base), true, 'no condition = any range');
+    assert.equal(row('HEVC HDR', base), true);
+    assert.equal(row('Dolby Vision', withRange('NotEquals', 'DOVI')), true, 'profile 8 (DOVIWithHDR10) still direct');
+    assert.equal(row('Dolby Vision', withRange('EqualsAny', 'SDR|HDR10|HLG')), false);
+    assert.equal(row('Dolby Vision', withRange('EqualsAny', 'SDR|DOVIWithHDR10')), true);
+    assert.equal(row('HEVC HDR', withRange('NotEquals', 'DOVI')), true);
+    assert.equal(row('Dolby Vision', withRange('EqualsAny', 'SDR|HDR10|DOVI')), true);
+    assert.equal(row('HEVC HDR', withRange('EqualsAny', 'SDR|HLG')), false);
+});

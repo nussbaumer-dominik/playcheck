@@ -14,7 +14,7 @@ export function category(reason) {
 
 export function describe(stream) {
     if (!stream) return '';
-    return [stream.Codec && stream.Codec.toUpperCase(), stream.Profile, stream.BitDepth && stream.BitDepth + '-bit',
+    return [stream.Codec && stream.Codec.toUpperCase(), stream.Profile, stream.BitDepth && t('bitDepth', { bits: stream.BitDepth }),
         stream.Channels && stream.Channels + 'ch',
         stream.Type === 'Video' && stream.VideoRangeType !== 'SDR' && stream.VideoRangeType]
         .filter(v => v && v !== 'Unknown').join(' ');

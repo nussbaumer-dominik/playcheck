@@ -14,21 +14,23 @@ function audioDirect(profile, codecs) {
     return videoProfiles(profile).some(d => codecs.some(c => covers(d.AudioCodec, c)));
 }
 
-/** Range types (SDR, HDR10, DOVI…) the client accepts for a codec; null = no restriction. */
-function rangeTypes(profile, codec) {
-    for (const cp of profile.CodecProfiles || []) {
-        if (cp.Type !== 'Video' || !covers(cp.Codec, codec)) continue;
-        const cond = (cp.Conditions || []).find(c => c.Property === 'VideoRangeType');
-        if (cond) return cond.Value.split('|');
-    }
-    return null;
+/** Whether a codec's profile conditions allow a video range type (SDR, HDR10, DOVI…); no condition = allowed. */
+function rangeAllowed(profile, codec, range) {
+    return (profile.CodecProfiles || [])
+        .filter(cp => cp.Type === 'Video' && covers(cp.Codec, codec))
+        .flatMap(cp => cp.Conditions || [])
+        .filter(c => c.Property === 'VideoRangeType')
+        .every(c => {
+            const values = (c.Value || '').split('|');
+            if (c.Condition === 'EqualsAny' || c.Condition === 'Equals') return values.includes(range);
+            if (c.Condition === 'NotEquals') return !values.includes(range);
+            return true;
+        });
 }
 
-function hdr(profile, codec, kinds) {
-    if (!videoDirect(profile, codec)) return false;
-    const ranges = rangeTypes(profile, codec);
-    return !ranges || ranges.some(r => kinds.some(k => r.startsWith(k)));
-}
+const hdr = (profile, codecs, ranges) => codecs.some(c => videoDirect(profile, c) && ranges.some(r => rangeAllowed(profile, c, r)));
+// Any Dolby Vision variant counts, including profiles with an HDR10/HLG/SDR base layer (e.g. profile 8).
+const DOVI = ['DOVI', 'DOVIWithHDR10', 'DOVIWithHLG', 'DOVIWithSDR'];
 
 function subtitle(profile, formats) {
     const ok = (profile.SubtitleProfiles || []).some(s => formats.includes((s.Format || '').toLowerCase()) && s.Method !== 'Encode');
@@ -39,8 +41,8 @@ function subtitle(profile, formats) {
 export const ROWS = [
     ['video', 'H.264', '', p => videoDirect(p, 'h264')],
     ['video', 'HEVC', '', p => videoDirect(p, 'hevc')],
-    ['video', 'HEVC HDR', 'HDR10', p => hdr(p, 'hevc', ['HDR10'])],
-    ['video', 'Dolby Vision', '', p => ['hevc', 'av1'].some(c => videoDirect(p, c) && (rangeTypes(p, c) || []).some(r => r.startsWith('DOVI')))],
+    ['video', 'HEVC HDR', 'HDR10', p => hdr(p, ['hevc'], ['HDR10'])],
+    ['video', 'Dolby Vision', '', p => hdr(p, ['hevc', 'av1'], DOVI)],
     ['video', 'AV1', '', p => videoDirect(p, 'av1')],
     ['video', 'VP9', '', p => videoDirect(p, 'vp9')],
     ['audio', 'AAC', '', p => audioDirect(p, ['aac'])],

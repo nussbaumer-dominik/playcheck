@@ -10,7 +10,7 @@ A Jellyfin plugin that answers two questions:
 
    ![clients page](docs/clients.png)
 
-Both follow the web client's theme (dark, light and the other built-in themes) and display language. Translations: English and German; to add one, copy the `en` block in [`i18n.mjs`](src/Jellyfin.Plugin.PlayCheck/Web/i18n.mjs).
+Both take their colours from the active Jellyfin theme (tested with dark and light) and follow the display language. Translations: English and German; to add one, copy the `en` block in [`i18n.mjs`](src/Jellyfin.Plugin.PlayCheck/Web/i18n.mjs).
 
 ## Install
 
