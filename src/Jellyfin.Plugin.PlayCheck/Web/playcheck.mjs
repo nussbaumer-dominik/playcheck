@@ -138,15 +138,22 @@ function getProfile(item) {
     return appHostPromise.then(appHost => appHost.getDeviceProfile(item));
 }
 
+/** Only items with something to play get a strip (not series, seasons, people ...). */
+export const playable = item => item.MediaType === 'Video' || item.MediaType === 'Audio';
+
+/** For callers without the item at hand (the clients page). Null when the item has nothing to play. */
 export async function check(itemId, sourceId, audioIndex, subtitleIndex) {
+    const item = await window.ApiClient.getItem(window.ApiClient.getCurrentUserId(), itemId);
+    return playable(item) ? checkItem(item, sourceId, audioIndex, subtitleIndex) : null;
+}
+
+async function checkItem(item, sourceId, audioIndex, subtitleIndex) {
     const api = window.ApiClient;
     const userId = api.getCurrentUserId();
-    const item = await api.getItem(userId, itemId);
-    if (item.MediaType !== 'Video' && item.MediaType !== 'Audio') return null;
     const profile = await getProfile(item);
     const info = await api.ajax({
         type: 'POST',
-        url: api.getUrl(`Items/${itemId}/PlaybackInfo`),
+        url: api.getUrl(`Items/${item.Id}/PlaybackInfo`),
         contentType: 'application/json',
         dataType: 'json',
         data: JSON.stringify({
@@ -161,14 +168,19 @@ export async function check(itemId, sourceId, audioIndex, subtitleIndex) {
             AutoOpenLiveStream: false
         })
     });
-    if (info.ErrorCode) return { error: t('notPlayable', { code: info.ErrorCode }) };
+    // No sources at all (e.g. a missing episode) is the same answer as the server's NoCompatibleStream
+    const errorCode = info.ErrorCode || (info.MediaSources.length ? null : 'NoCompatibleStream');
+    if (errorCode) return { error: t('notPlayable', { code: errorCode }) };
     const source = info.MediaSources.find(s => s.Id === sourceId) || info.MediaSources[0];
     return analyse(source, audioIndex, subtitleIndex);
 }
 
+const clear = page => page.querySelectorAll('.pc-strip, .playCheckPill').forEach(e => e.remove());
+const hashId = () => new URLSearchParams(location.hash.split('?')[1] || '').get('id');
+
 async function tick() {
     const page = document.querySelector('.itemDetailPage:not(.hide)');
-    const id = new URLSearchParams(location.hash.split('?')[1] || '').get('id');
+    const id = hashId();
     if (!page || !id || !page.querySelector('.trackSelections') || !window.ApiClient) return;
     const val = cls => page.querySelector('select.' + cls)?.value;
     const num = v => (v === undefined || v === '' ? undefined : parseInt(v, 10));
@@ -178,26 +190,48 @@ async function tick() {
     const key = [id, sourceId, audio, subtitle].join('|');
     const state = page.playCheck;
 
-    if (state && state.key === key) {
+    if (state && state.key === key && !(state.result?.retryAt < Date.now())) {
+        state.pending = null;
         // jellyfin-web re-renders parts of the page; put the last answer back if it was removed
-        if (state.result && !page.querySelector('.pc-strip')) render(page, state.result);
+        const missing = sel => !page.querySelector(sel);
+        if (state.result && (missing('.pc-strip') || (missing('.playCheckPill') && !missing('.itemMiscInfo-primary')))) render(page, state.result);
         return;
     }
-    page.playCheck = { key };
-    if (state && state.id !== id) page.querySelectorAll('.pc-strip, .playCheckPill').forEach(e => e.remove());
-    page.playCheck.id = id;
-    render(page, { loading: true });
-
-    let result;
-    try {
-        result = await check(id, sourceId, audio, subtitle);
-    } catch (e) {
-        result = { error: t('checkFailed', { message: (e && e.message) || e }) };
+    // jellyfin-web changes the hash before it swaps the page, so a new id on a known page is most likely
+    // the outgoing page: act only if it is still there on the next tick.
+    if (state && state.id !== id && state.pending !== id) {
+        state.pending = id;
+        return;
     }
-    if (page.playCheck.key !== key) return; // a newer selection is already being checked
+    page.playCheck = { key, id };
+    if (state && state.id !== id) clear(page);
+    // Dim the last answer, or reserve the space at once where jellyfin-web already shows track selectors.
+    if (page.querySelector('.pc-strip, .trackSelections:not(.hide)')) render(page, { loading: true });
+
+    const stale = () => {
+        if (page.playCheck?.key !== key) return true; // a newer selection is already being checked
+        if (!page.classList.contains('hide') && hashId() === id) return false;
+        page.playCheck = undefined; // navigated away meanwhile: start over when this page is shown again
+        clear(page);
+        return true;
+    };
+    let result = null;
+    try {
+        const item = await window.ApiClient.getItem(window.ApiClient.getCurrentUserId(), id);
+        if (stale()) return;
+        // Series, seasons, people etc. have nothing to play: show no strip, not even the placeholder
+        if (playable(item)) {
+            render(page, { loading: true });
+            result = await checkItem(item, sourceId, audio, subtitle);
+        }
+    } catch (e) {
+        // retryAt: a failed request is tried again instead of staying on the page for good
+        result = { error: t('checkFailed', { message: (e && (e.status || e.message)) || e }), retryAt: Date.now() + 15000 };
+    }
+    if (stale()) return;
     page.playCheck.result = result;
     if (result) render(page, result);
-    else page.querySelectorAll('.pc-strip, .playCheckPill').forEach(e => e.remove());
+    else clear(page);
 }
 
 // The flag keeps a second copy of this module (loaded under another URL) from polling too.
