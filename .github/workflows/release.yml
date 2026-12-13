@@ -27,7 +27,7 @@ jobs:
       - name: Test
         run: |
           dotnet test --project tests/Jellyfin.Plugin.PlayCheck.Tests
-          node --test tests/js/*.test.js
+          node --test tests/js/*.test.mjs
       - name: Build zip
         run: |
           VERSION="${GITHUB_REF_NAME#v}"

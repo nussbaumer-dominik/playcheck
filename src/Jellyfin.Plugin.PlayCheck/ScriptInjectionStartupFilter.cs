@@ -8,7 +8,7 @@ namespace Jellyfin.Plugin.PlayCheck;
 /// <summary>Adds the PlayCheck script tag to the web client's index.html as it is served (no files are modified).</summary>
 public class ScriptInjectionStartupFilter : IStartupFilter
 {
-    private const string Tag = "<script defer src=\"../PlayCheck/ClientScript\"></script>";
+    private const string Tag = "<script type=\"module\" src=\"../PlayCheck/Web/playcheck.mjs\"></script>";
 
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
     {

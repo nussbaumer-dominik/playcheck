@@ -1,0 +1,493 @@
+{
+ "Name": null,
+ "Id": null,
+ "MaxStreamingBitrate": 120000000,
+ "MaxStaticBitrate": 100000000,
+ "MusicStreamingTranscodingBitrate": 384000,
+ "MaxStaticMusicBitrate": 8000000,
+ "DirectPlayProfiles": [
+  {
+   "Container": "webm",
+   "AudioCodec": "vorbis,opus",
+   "VideoCodec": "vp8,vp9,av1",
+   "Type": "Video"
+  },
+  {
+   "Container": "mp4,m4v",
+   "AudioCodec": "aac,mp3,mp2,opus,flac,vorbis",
+   "VideoCodec": "h264,hevc,vp9,av1",
+   "Type": "Video"
+  },
+  {
+   "Container": "mkv",
+   "AudioCodec": "aac,mp3,mp2,opus,flac,vorbis",
+   "VideoCodec": "h264,hevc,vp9,av1",
+   "Type": "Video"
+  },
+  {
+   "Container": "mov",
+   "AudioCodec": "aac,mp3,mp2,opus,flac,vorbis",
+   "VideoCodec": "h264",
+   "Type": "Video"
+  },
+  {
+   "Container": "opus",
+   "AudioCodec": null,
+   "VideoCodec": null,
+   "Type": "Audio"
+  },
+  {
+   "Container": "webm",
+   "AudioCodec": "opus",
+   "VideoCodec": null,
+   "Type": "Audio"
+  },
+  {
+   "Container": "ts",
+   "AudioCodec": "mp3",
+   "VideoCodec": null,
+   "Type": "Audio"
+  },
+  {
+   "Container": "mp3",
+   "AudioCodec": null,
+   "VideoCodec": null,
+   "Type": "Audio"
+  },
+  {
+   "Container": "aac",
+   "AudioCodec": null,
+   "VideoCodec": null,
+   "Type": "Audio"
+  },
+  {
+   "Container": "m4a",
+   "AudioCodec": "aac",
+   "VideoCodec": null,
+   "Type": "Audio"
+  },
+  {
+   "Container": "m4b",
+   "AudioCodec": "aac",
+   "VideoCodec": null,
+   "Type": "Audio"
+  },
+  {
+   "Container": "flac",
+   "AudioCodec": null,
+   "VideoCodec": null,
+   "Type": "Audio"
+  },
+  {
+   "Container": "webma",
+   "AudioCodec": null,
+   "VideoCodec": null,
+   "Type": "Audio"
+  },
+  {
+   "Container": "webm",
+   "AudioCodec": "webma",
+   "VideoCodec": null,
+   "Type": "Audio"
+  },
+  {
+   "Container": "wav",
+   "AudioCodec": null,
+   "VideoCodec": null,
+   "Type": "Audio"
+  },
+  {
+   "Container": "ogg",
+   "AudioCodec": null,
+   "VideoCodec": null,
+   "Type": "Audio"
+  },
+  {
+   "Container": "hls",
+   "AudioCodec": "aac,mp2,opus,flac",
+   "VideoCodec": "av1,hevc,h264,vp9",
+   "Type": "Video"
+  },
+  {
+   "Container": "hls",
+   "AudioCodec": "aac,mp3,mp2",
+   "VideoCodec": "h264",
+   "Type": "Video"
+  }
+ ],
+ "TranscodingProfiles": [
+  {
+   "Container": "mp4",
+   "Type": "Audio",
+   "VideoCodec": "",
+   "AudioCodec": "aac",
+   "Protocol": "hls",
+   "EstimateContentLength": false,
+   "EnableMpegtsM2TsMode": false,
+   "TranscodeSeekInfo": "Auto",
+   "CopyTimestamps": false,
+   "Context": "Streaming",
+   "EnableSubtitlesInManifest": false,
+   "MaxAudioChannels": "2",
+   "MinSegments": 2,
+   "SegmentLength": 0,
+   "BreakOnNonKeyFrames": true,
+   "Conditions": [],
+   "EnableAudioVbrEncoding": true
+  },
+  {
+   "Container": "aac",
+   "Type": "Audio",
+   "VideoCodec": "",
+   "AudioCodec": "aac",
+   "Protocol": "http",
+   "EstimateContentLength": false,
+   "EnableMpegtsM2TsMode": false,
+   "TranscodeSeekInfo": "Auto",
+   "CopyTimestamps": false,
+   "Context": "Streaming",
+   "EnableSubtitlesInManifest": false,
+   "MaxAudioChannels": "2",
+   "MinSegments": 0,
+   "SegmentLength": 0,
+   "BreakOnNonKeyFrames": null,
+   "Conditions": [],
+   "EnableAudioVbrEncoding": true
+  },
+  {
+   "Container": "mp3",
+   "Type": "Audio",
+   "VideoCodec": "",
+   "AudioCodec": "mp3",
+   "Protocol": "http",
+   "EstimateContentLength": false,
+   "EnableMpegtsM2TsMode": false,
+   "TranscodeSeekInfo": "Auto",
+   "CopyTimestamps": false,
+   "Context": "Streaming",
+   "EnableSubtitlesInManifest": false,
+   "MaxAudioChannels": "2",
+   "MinSegments": 0,
+   "SegmentLength": 0,
+   "BreakOnNonKeyFrames": null,
+   "Conditions": [],
+   "EnableAudioVbrEncoding": true
+  },
+  {
+   "Container": "opus",
+   "Type": "Audio",
+   "VideoCodec": "",
+   "AudioCodec": "opus",
+   "Protocol": "http",
+   "EstimateContentLength": false,
+   "EnableMpegtsM2TsMode": false,
+   "TranscodeSeekInfo": "Auto",
+   "CopyTimestamps": false,
+   "Context": "Streaming",
+   "EnableSubtitlesInManifest": false,
+   "MaxAudioChannels": "2",
+   "MinSegments": 0,
+   "SegmentLength": 0,
+   "BreakOnNonKeyFrames": null,
+   "Conditions": [],
+   "EnableAudioVbrEncoding": true
+  },
+  {
+   "Container": "wav",
+   "Type": "Audio",
+   "VideoCodec": "",
+   "AudioCodec": "wav",
+   "Protocol": "http",
+   "EstimateContentLength": false,
+   "EnableMpegtsM2TsMode": false,
+   "TranscodeSeekInfo": "Auto",
+   "CopyTimestamps": false,
+   "Context": "Streaming",
+   "EnableSubtitlesInManifest": false,
+   "MaxAudioChannels": "2",
+   "MinSegments": 0,
+   "SegmentLength": 0,
+   "BreakOnNonKeyFrames": null,
+   "Conditions": [],
+   "EnableAudioVbrEncoding": true
+  },
+  {
+   "Container": "opus",
+   "Type": "Audio",
+   "VideoCodec": "",
+   "AudioCodec": "opus",
+   "Protocol": "http",
+   "EstimateContentLength": false,
+   "EnableMpegtsM2TsMode": false,
+   "TranscodeSeekInfo": "Auto",
+   "CopyTimestamps": false,
+   "Context": "Static",
+   "EnableSubtitlesInManifest": false,
+   "MaxAudioChannels": "2",
+   "MinSegments": 0,
+   "SegmentLength": 0,
+   "BreakOnNonKeyFrames": null,
+   "Conditions": [],
+   "EnableAudioVbrEncoding": true
+  },
+  {
+   "Container": "mp3",
+   "Type": "Audio",
+   "VideoCodec": "",
+   "AudioCodec": "mp3",
+   "Protocol": "http",
+   "EstimateContentLength": false,
+   "EnableMpegtsM2TsMode": false,
+   "TranscodeSeekInfo": "Auto",
+   "CopyTimestamps": false,
+   "Context": "Static",
+   "EnableSubtitlesInManifest": false,
+   "MaxAudioChannels": "2",
+   "MinSegments": 0,
+   "SegmentLength": 0,
+   "BreakOnNonKeyFrames": null,
+   "Conditions": [],
+   "EnableAudioVbrEncoding": true
+  },
+  {
+   "Container": "aac",
+   "Type": "Audio",
+   "VideoCodec": "",
+   "AudioCodec": "aac",
+   "Protocol": "http",
+   "EstimateContentLength": false,
+   "EnableMpegtsM2TsMode": false,
+   "TranscodeSeekInfo": "Auto",
+   "CopyTimestamps": false,
+   "Context": "Static",
+   "EnableSubtitlesInManifest": false,
+   "MaxAudioChannels": "2",
+   "MinSegments": 0,
+   "SegmentLength": 0,
+   "BreakOnNonKeyFrames": null,
+   "Conditions": [],
+   "EnableAudioVbrEncoding": true
+  },
+  {
+   "Container": "wav",
+   "Type": "Audio",
+   "VideoCodec": "",
+   "AudioCodec": "wav",
+   "Protocol": "http",
+   "EstimateContentLength": false,
+   "EnableMpegtsM2TsMode": false,
+   "TranscodeSeekInfo": "Auto",
+   "CopyTimestamps": false,
+   "Context": "Static",
+   "EnableSubtitlesInManifest": false,
+   "MaxAudioChannels": "2",
+   "MinSegments": 0,
+   "SegmentLength": 0,
+   "BreakOnNonKeyFrames": null,
+   "Conditions": [],
+   "EnableAudioVbrEncoding": true
+  },
+  {
+   "Container": "mp4",
+   "Type": "Video",
+   "VideoCodec": "av1,hevc,h264,vp9",
+   "AudioCodec": "aac,mp2,opus,flac",
+   "Protocol": "hls",
+   "EstimateContentLength": false,
+   "EnableMpegtsM2TsMode": false,
+   "TranscodeSeekInfo": "Auto",
+   "CopyTimestamps": false,
+   "Context": "Streaming",
+   "EnableSubtitlesInManifest": false,
+   "MaxAudioChannels": "2",
+   "MinSegments": 2,
+   "SegmentLength": 0,
+   "BreakOnNonKeyFrames": true,
+   "Conditions": [],
+   "EnableAudioVbrEncoding": true
+  },
+  {
+   "Container": "ts",
+   "Type": "Video",
+   "VideoCodec": "h264",
+   "AudioCodec": "aac,mp3,mp2",
+   "Protocol": "hls",
+   "EstimateContentLength": false,
+   "EnableMpegtsM2TsMode": false,
+   "TranscodeSeekInfo": "Auto",
+   "CopyTimestamps": false,
+   "Context": "Streaming",
+   "EnableSubtitlesInManifest": false,
+   "MaxAudioChannels": "2",
+   "MinSegments": 2,
+   "SegmentLength": 0,
+   "BreakOnNonKeyFrames": true,
+   "Conditions": [],
+   "EnableAudioVbrEncoding": true
+  }
+ ],
+ "ContainerProfiles": [],
+ "CodecProfiles": [
+  {
+   "Type": "VideoAudio",
+   "Conditions": [
+    {
+     "Condition": "Equals",
+     "Property": "IsSecondaryAudio",
+     "Value": "false",
+     "IsRequired": false
+    }
+   ],
+   "ApplyConditions": [],
+   "Codec": "aac",
+   "Container": null,
+   "SubContainer": null
+  },
+  {
+   "Type": "VideoAudio",
+   "Conditions": [
+    {
+     "Condition": "Equals",
+     "Property": "IsSecondaryAudio",
+     "Value": "false",
+     "IsRequired": false
+    }
+   ],
+   "ApplyConditions": [],
+   "Codec": null,
+   "Container": null,
+   "SubContainer": null
+  },
+  {
+   "Type": "Video",
+   "Conditions": [
+    {
+     "Condition": "EqualsAny",
+     "Property": "VideoProfile",
+     "Value": "high|main|baseline|constrained baseline|high 10",
+     "IsRequired": false
+    },
+    {
+     "Condition": "EqualsAny",
+     "Property": "VideoRangeType",
+     "Value": "SDR",
+     "IsRequired": false
+    },
+    {
+     "Condition": "LessThanEqual",
+     "Property": "VideoLevel",
+     "Value": "52",
+     "IsRequired": false
+    },
+    {
+     "Condition": "NotEquals",
+     "Property": "IsInterlaced",
+     "Value": "true",
+     "IsRequired": false
+    }
+   ],
+   "ApplyConditions": [],
+   "Codec": "h264",
+   "Container": null,
+   "SubContainer": null
+  },
+  {
+   "Type": "Video",
+   "Conditions": [
+    {
+     "Condition": "EqualsAny",
+     "Property": "VideoProfile",
+     "Value": "main|main 10",
+     "IsRequired": false
+    },
+    {
+     "Condition": "EqualsAny",
+     "Property": "VideoRangeType",
+     "Value": "SDR|HDR10|HDR10Plus|HLG",
+     "IsRequired": false
+    },
+    {
+     "Condition": "LessThanEqual",
+     "Property": "VideoLevel",
+     "Value": "186",
+     "IsRequired": false
+    },
+    {
+     "Condition": "NotEquals",
+     "Property": "IsInterlaced",
+     "Value": "true",
+     "IsRequired": false
+    }
+   ],
+   "ApplyConditions": [],
+   "Codec": "hevc",
+   "Container": null,
+   "SubContainer": null
+  },
+  {
+   "Type": "Video",
+   "Conditions": [
+    {
+     "Condition": "EqualsAny",
+     "Property": "VideoRangeType",
+     "Value": "SDR|HDR10|HDR10Plus|HLG",
+     "IsRequired": false
+    }
+   ],
+   "ApplyConditions": [],
+   "Codec": "vp9",
+   "Container": null,
+   "SubContainer": null
+  },
+  {
+   "Type": "Video",
+   "Conditions": [
+    {
+     "Condition": "EqualsAny",
+     "Property": "VideoProfile",
+     "Value": "main",
+     "IsRequired": false
+    },
+    {
+     "Condition": "EqualsAny",
+     "Property": "VideoRangeType",
+     "Value": "SDR|HDR10|HDR10Plus|HLG",
+     "IsRequired": false
+    },
+    {
+     "Condition": "LessThanEqual",
+     "Property": "VideoLevel",
+     "Value": "19",
+     "IsRequired": false
+    }
+   ],
+   "ApplyConditions": [],
+   "Codec": "av1",
+   "Container": null,
+   "SubContainer": null
+  }
+ ],
+ "SubtitleProfiles": [
+  {
+   "Format": "vtt",
+   "Method": "External",
+   "DidlMode": null,
+   "Language": null,
+   "Container": null
+  },
+  {
+   "Format": "ass",
+   "Method": "External",
+   "DidlMode": null,
+   "Language": null,
+   "Container": null
+  },
+  {
+   "Format": "ssa",
+   "Method": "External",
+   "DidlMode": null,
+   "Language": null,
+   "Container": null
+  }
+ ]
+}

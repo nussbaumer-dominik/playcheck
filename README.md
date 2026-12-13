@@ -2,10 +2,15 @@
 
 A Jellyfin plugin that answers two questions:
 
-1. **What can each client play?** A dashboard page lists every client the server has seen, with its device profile in readable form: direct-play containers and codecs, codec limits (profile, level, bit depth, HDR), subtitle formats and how it takes them, what it gets transcoded to, and the maximum bitrate.
-2. **Will this item direct play here?** On a movie or episode detail page in the web client, a box shows **Direct Play**, **Direct Stream** (remux only) or **Transcode**, with a line each for container, video, audio and subtitles saying what is not supported. It follows the version, audio track and subtitle track you pick.
+1. **Will this item direct play here?** On a movie or episode detail page in the web client, a strip shows **Direct Play**, **Direct Stream** (remux only) or **Transcode**, with a cell each for container, video, audio and subtitles saying what is copied, converted and why. It re-checks as soon as you pick another version, audio track or subtitle track.
 
-![detail page](docs/detail-page.png)
+   ![detail page](docs/detail-page.png)
+
+2. **What can each client play?** A dashboard page shows a matrix of every client the server has seen against common codecs, subtitle formats and limits. Click a client for its codec limits in plain language, what it gets when converted, and its raw device profile.
+
+   ![clients page](docs/clients.png)
+
+Both follow the web client's theme (dark, light and the other built-in themes) and display language. Translations: English and German; to add one, copy the `en` block in [`i18n.mjs`](src/Jellyfin.Plugin.PlayCheck/Web/i18n.mjs).
 
 ## Install
 
@@ -29,13 +34,13 @@ Requires Jellyfin **12.4**.
 
 ## Limitations
 
-- The detail-page box only appears in the **web client** and apps that embed it (e.g. Jellyfin Media Player). Native apps (Android TV, Swiftfin, Infuse, …) can't show it, but they do appear on the clients page once they open or play something.
-- The web client doesn't publish its device profile, so the script finds it inside the web client's bundled code. A future web client update could break that; the box then says "check failed" instead of guessing.
+- The detail-page strip only appears in the **web client** and apps that embed it (e.g. Jellyfin Media Player). Native apps (Android TV, Swiftfin, Infuse, …) can't show it, but they do appear on the clients page once they open or play something.
+- The web client doesn't publish its device profile, so the script finds it inside the web client's bundled code. A future web client update could break that; the strip then says "check failed" instead of guessing.
 - Bitrate: the check uses the client's maximum bitrate from its profile, not a lower quality you pick in the player.
 
 ## Development
 
-- Tests: `dotnet test --project tests/Jellyfin.Plugin.PlayCheck.Tests` (C#, .NET 10 SDK) and `node --test tests/js/*.test.js` (detail-page logic). CI runs both on every push and pull request.
+- Tests: `dotnet test --project tests/Jellyfin.Plugin.PlayCheck.Tests` (C#, .NET 10 SDK) and `node --test tests/js/*.test.mjs` (detail page, dashboard and translations). CI runs both on every push and pull request.
 - Release: push an annotated tag. The release workflow runs the tests, builds `playcheck_<version>.0.zip`, publishes the GitHub release and adds the version (with its MD5) to `manifest.json` on `main`.
 
   ```bash

@@ -37,7 +37,7 @@ public class ScriptInjectionTests
     {
         var (body, ctx) = await Serve(path, Page);
 
-        Assert.Equal("<html><body><div>app</div><script defer src=\"../PlayCheck/ClientScript\"></script></body></html>", body);
+        Assert.Equal("<html><body><div>app</div><script type=\"module\" src=\"../PlayCheck/Web/playcheck.mjs\"></script></body></html>", body);
         Assert.Equal(Encoding.UTF8.GetByteCount(body), ctx.Response.ContentLength);
     }
 

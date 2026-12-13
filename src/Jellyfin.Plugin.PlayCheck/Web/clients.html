@@ -7,74 +7,15 @@
 <body>
     <div id="playCheckClientsPage" data-role="page" class="page type-interior pluginConfigurationPage">
         <div data-role="content">
-            <div class="content-primary">
-                <h2 class="sectionTitle">PlayCheck: client capabilities</h2>
-                <p>What each client said it can play, from the device profile it last sent the server
-                    (when it opened an item's detail page with PlayCheck, started playback, or reported its capabilities).</p>
-                <div class="playCheckClients">Loading…</div>
-            </div>
+            <div class="content-primary playCheckClients"></div>
         </div>
-        <style>
-            .playCheckClient { margin: 1.5em 0; padding: 1em; border-radius: .4em; background: rgba(255,255,255,.05); }
-            .playCheckClient table { border-collapse: collapse; margin-top: .5em; }
-            .playCheckClient td { padding: .2em 1em .2em 0; vertical-align: top; }
-            .playCheckClient td:first-child { opacity: .7; white-space: nowrap; }
-            .playCheckClient pre { max-height: 30em; overflow: auto; font-size: .8em; }
-        </style>
         <script type="text/javascript">
-            (function () {
-                const page = document.querySelector('#playCheckClientsPage');
-                const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-                const list = (items, f) => (items || []).map(f).filter(Boolean).map(esc).join('<br>') || '<i>none</i>';
-                const mbps = b => b ? (b / 1e6).toFixed(1) + ' Mbps' : 'no limit';
-
-                // No template literals here: jellyfin-web treats dollar-brace placeholders in plugin pages as translation keys.
-                function directPlay(profile, type) {
-                    return list((profile.DirectPlayProfiles || []).filter(p => p.Type === type),
-                        p => (p.Container || 'any') + ': ' + ([p.VideoCodec, p.AudioCodec].filter(Boolean).join(' + ') || 'any codec'));
-                }
-
-                function limits(profile) {
-                    return list(profile.CodecProfiles, p => p.Type + ' ' + (p.Codec || '(all)') + (p.Container ? ' in ' + p.Container : '') + ': '
-                        + (p.Conditions || []).map(c => c.Property + ' ' + c.Condition + ' ' + c.Value).join(', '));
-                }
-
-                function row(name, html) {
-                    return '<tr><td>' + name + '</td><td>' + html + '</td></tr>';
-                }
-
-                function render(clients) {
-                    const host = page.querySelector('.playCheckClients');
-                    if (!clients.length) {
-                        host.innerHTML = '<p>No clients recorded yet. Open a movie or episode in a client (or play something) and reload this page.</p>';
-                        return;
-                    }
-                    host.innerHTML = clients.map(c => {
-                        const p = c.Profile || {};
-                        return '<div class="playCheckClient">'
-                            + '<h3>' + esc(c.DeviceName || c.DeviceId) + ' <span style="opacity:.6;font-weight:normal">' + esc(c.Client) + ' ' + esc(c.AppVersion) + '</span></h3>'
-                            + '<div style="opacity:.7">User ' + esc(c.UserName || '?') + ' · last seen ' + esc(new Date(c.LastSeen).toLocaleString()) + ' · via ' + esc(c.Source) + '</div>'
-                            + '<table>'
-                            + row('Video direct play', directPlay(p, 'Video'))
-                            + row('Audio direct play', directPlay(p, 'Audio'))
-                            + row('Codec limits', limits(p))
-                            + row('Subtitles', list(p.SubtitleProfiles, s => s.Format + ': ' + s.Method))
-                            + row('Transcode to', list((p.TranscodingProfiles || []).filter(t => t.Type === 'Video'), t => t.Container + ' (' + t.Protocol + '): ' + t.VideoCodec + ' + ' + t.AudioCodec))
-                            + row('Max streaming bitrate', esc(mbps(p.MaxStreamingBitrate)))
-                            + '</table>'
-                            + '<details><summary>Raw device profile</summary><pre>' + esc(JSON.stringify(p, null, 2)) + '</pre></details>'
-                            + '</div>';
-                    }).join('');
-                }
-
-                page.addEventListener('pageshow', function () {
-                    Dashboard.showLoadingMsg();
-                    ApiClient.getJSON(ApiClient.getUrl('PlayCheck/Clients'))
-                        .then(render)
-                        .catch(e => { page.querySelector('.playCheckClients').textContent = 'Could not load clients: ' + (e && (e.status || e.message) || e); })
-                        .finally(() => Dashboard.hideLoadingMsg());
-                });
-            })();
+            // Kept tiny on purpose: jellyfin-web translates dollar-brace placeholders in plugin page HTML,
+            // so all logic lives in dashboard.mjs.
+            document.querySelector('#playCheckClientsPage').addEventListener('pageshow', function () {
+                var host = this.querySelector('.playCheckClients');
+                import(ApiClient.getUrl('PlayCheck/Web/dashboard.mjs')).then(function (m) { return m.load(host); });
+            });
         </script>
     </div>
 </body>

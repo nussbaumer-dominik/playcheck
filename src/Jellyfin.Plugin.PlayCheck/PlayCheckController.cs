@@ -15,9 +15,12 @@ public class PlayCheckController(ClientStore store) : ControllerBase
     public ContentResult GetClients() =>
         Content(JsonSerializer.Serialize(store.All, ClientStore.JsonOptions), MediaTypeNames.Application.Json);
 
-    /// <summary>The detail-page script; anonymous because the browser loads it via a plain script tag.</summary>
-    [HttpGet("ClientScript")]
+    /// <summary>The plugin's browser modules; anonymous because the browser loads them via plain script tags and imports.</summary>
+    [HttpGet("Web/{file:regex(^[[a-z0-9]]+\\.mjs$)}")]
     [AllowAnonymous]
-    public FileStreamResult GetClientScript() =>
-        File(GetType().Assembly.GetManifestResourceStream(GetType().Namespace + ".Web.playcheck.js")!, "application/javascript");
+    public ActionResult GetScript(string file)
+    {
+        var stream = GetType().Assembly.GetManifestResourceStream(GetType().Namespace + ".Web." + file);
+        return stream is null ? NotFound() : File(stream, "text/javascript");
+    }
 }

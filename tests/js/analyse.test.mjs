@@ -1,0 +1,67 @@
+// Run with: node --test tests/js/*.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { analyse, category } from '../../src/Jellyfin.Plugin.PlayCheck/Web/playcheck.mjs';
+
+const streams = [
+    { Type: 'Video', Index: 0, Codec: 'hevc', Profile: 'Main 10', BitDepth: 10, VideoRangeType: 'HDR10' },
+    { Type: 'Audio', Index: 1, Codec: 'truehd', Channels: 8 },
+    { Type: 'Subtitle', Index: 2, Codec: 'pgssub', DeliveryMethod: 'Encode' },
+    { Type: 'Subtitle', Index: 3, Codec: 'subrip', DeliveryMethod: 'External' }
+];
+const url = query => `/videos/x/master.m3u8?VideoCodec=h264,hevc&AudioCodec=aac&${query}`;
+
+test('direct play: everything plays directly', () => {
+    const r = analyse({ SupportsDirectPlay: true, Container: 'mkv', MediaStreams: streams }, 1, 3);
+    assert.equal(r.method, 'DirectPlay');
+    assert.equal(r.summary, 'playsAsIs');
+    assert.deepEqual([r.parts.container.state, r.parts.video.state, r.parts.audio.state, r.parts.subtitle.state], ['direct', 'direct', 'direct', 'external']);
+});
+
+test('audio transcode: audio converted to the target codec, video copied', () => {
+    const r = analyse({ Container: 'mkv', MediaStreams: streams, TranscodingUrl: url('TranscodeReasons=AudioCodecNotSupported') }, 1, -1);
+    assert.equal(r.method, 'Transcode');
+    assert.equal(r.summary, 'audioOnly');
+    assert.equal(r.parts.audio.state, 'converted');
+    assert.equal(r.parts.audio.target, 'AAC');
+    assert.deepEqual(r.parts.audio.reasons, ['AudioCodecNotSupported']);
+    assert.equal(r.parts.video.state, 'copied');
+    assert.equal(r.parts.video.value, 'HEVC Main 10 10-bit HDR10');
+    assert.equal(r.parts.subtitle, undefined);
+});
+
+test('container problem only: direct stream remux', () => {
+    const r = analyse({ SupportsDirectStream: true, Container: 'avi', MediaStreams: streams.slice(0, 2), TranscodingUrl: url('TranscodeReasons=ContainerNotSupported') }, 1, -1);
+    assert.equal(r.method, 'DirectStream');
+    assert.equal(r.summary, 'remuxOnly');
+    assert.equal(r.parts.container.state, 'remuxed');
+    assert.deepEqual(r.parts.container.reasons, ['ContainerNotSupported']);
+    assert.equal(r.parts.video.state, 'copied');
+});
+
+test('burned-in subtitles convert the video', () => {
+    const r = analyse({ Container: 'mkv', MediaStreams: streams, TranscodingUrl: url('TranscodeReasons=SubtitleCodecNotSupported') }, 1, 2);
+    assert.equal(r.summary, 'burnIn');
+    assert.equal(r.parts.subtitle.state, 'burned');
+    assert.equal(r.parts.video.state, 'converted');
+    assert.equal(r.parts.video.target, 'H264');
+});
+
+test('video and audio converted', () => {
+    const r = analyse({ Container: 'mkv', MediaStreams: streams, TranscodingUrl: url('TranscodeReasons=VideoRangeTypeNotSupported,AudioChannelsNotSupported') }, 1, -1);
+    assert.equal(r.summary, 'bothConverted');
+});
+
+test('transcode without reasons', () => {
+    const r = analyse({ Container: 'mkv', MediaStreams: streams, TranscodingUrl: '/videos/x/master.m3u8?VideoCodec=h264' }, 1, -1);
+    assert.equal(r.summary, 'unknownReason');
+});
+
+test('reason categories', () => {
+    assert.equal(category('VideoLevelNotSupported'), 'video');
+    assert.equal(category('RefFramesNotSupported'), 'video');
+    assert.equal(category('AudioChannelsNotSupported'), 'audio');
+    assert.equal(category('SecondaryAudioNotSupported'), 'audio');
+    assert.equal(category('SubtitleCodecNotSupported'), 'subtitle');
+    assert.equal(category('ContainerBitrateExceedsLimit'), 'container');
+});
