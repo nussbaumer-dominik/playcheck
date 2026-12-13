@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo.svg">
+  <img src="docs/logo-ink.svg" alt="" height="64">
+</picture>
+
 # PlayCheck for Jellyfin
 
 A Jellyfin plugin that answers two questions:
@@ -46,6 +51,8 @@ Requires Jellyfin **12.4**.
   ```bash
   git tag -a v1.1.0 -m "What changed" && git push origin v1.1.0
   ```
+
+- Catalog image: `manifest.json` links to `docs/plugin-image.png` on `main`. Jellyfin loads it from that URL, so don't move or rename the file.
 
 ## License
 
