@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="" height="64">
+
 # PlayCheck for Jellyfin
 
 A Jellyfin plugin that answers two questions:
