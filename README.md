@@ -35,7 +35,7 @@ Requires Jellyfin **12.4**.
 ## How it works
 
 - **Detail page:** the plugin adds a small script to the web client's `index.html` as it is served (no files on disk are changed). The script takes the device profile the web client itself would send when you press play, and asks the server's own `PlaybackInfo` endpoint what it would do. So the answer is the server's real decision, including user policy and bitrate limits.
-- **Client list:** the plugin records the device profile that any client (web, Android, Android TV, iOS, desktop…) sends with `PlaybackInfo`, or reports through its session capabilities. It keeps the last one per device in `<data>/playcheck/clients.json`, so the list survives restarts.
+- **Client list:** the plugin records the device profile that any client (web, Android, Android TV, iOS, desktop…) sends with `PlaybackInfo`, or reports through its session capabilities. It keeps the last one per device in `<data>/playcheck/clients.json`, so the list survives restarts. Opening the clients page also registers the browser you view it in if it isn't listed yet, by running one check against a library item.
 
 ## Limitations
 

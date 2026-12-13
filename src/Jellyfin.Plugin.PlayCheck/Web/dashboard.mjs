@@ -159,7 +159,7 @@ function panel(client) {
         el('div', {}, toggle, raw));
 }
 
-export function render(host, clients) {
+export function render(host, clients, note) {
     ensureStyles();
     let selected = 0;
     const draw = () => {
@@ -169,6 +169,7 @@ export function render(host, clients) {
                 el('div', { class: 'pc-legend pc-muted' },
                     el('span', {}, icon('check_circle', 'ok'), t('legendDirect')),
                     el('span', {}, icon('sync', 'warn'), t('legendConverted')))),
+            note && el('p', { class: 'pc-error' }, note),
             clients.length
                 ? el('div', { class: 'pc-body' }, matrix(clients, selected, i => { selected = i; draw(); }), panel(clients[selected]))
                 : el('p', { class: 'pc-muted' }, t('noClients'))));
@@ -176,9 +177,33 @@ export function render(host, clients) {
     draw();
 }
 
-export async function load(host) {
+// This page sends no device profile by itself, so run one direct-play check against any library item:
+// the server then records this browser like any other client.
+export async function registerSelf() {
+    const api = window.ApiClient;
+    // Imported here, not at the top: a tab still holding an older playcheck.mjs must not break the whole page.
+    const { check } = await import('./playcheck.mjs');
+    const { Items } = await api.getItems(api.getCurrentUserId(),
+        { Recursive: true, IncludeItemTypes: 'Movie,Episode,Video,MusicVideo,Audio', Limit: 1, EnableTotalRecordCount: false });
+    if (Items[0]) await check(Items[0].Id);
+}
+
+// show is a parameter so tests can run this without a DOM.
+export async function load(host, show = render) {
+    const api = window.ApiClient;
+    const fetchClients = () => api.getJSON(api.getUrl('PlayCheck/Clients'));
     try {
-        render(host, await window.ApiClient.getJSON(window.ApiClient.getUrl('PlayCheck/Clients')));
+        const clients = await fetchClients();
+        show(host, clients);
+        try {
+            // Only while this browser is missing, so opening the page doesn't count as activity for it.
+            if (clients.some(c => c.DeviceId === api.deviceId())) return;
+            await registerSelf();
+            show(host, await fetchClients());
+        } catch (e) {
+            console.warn('PlayCheck: could not register this browser', e);
+            show(host, clients, t('selfFailed', { message: (e && (e.status || e.message)) || e }));
+        }
     } catch (e) {
         ensureStyles();
         host.replaceChildren(el('p', { class: 'pc-root pc-error' }, t('loadFailed', { message: (e && (e.status || e.message)) || e })));

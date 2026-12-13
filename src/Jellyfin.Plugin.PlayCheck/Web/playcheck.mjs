@@ -114,9 +114,10 @@ function render(page, result) {
 
 // jellyfin-web does not expose its device profile, so find its appHost module in the webpack runtime.
 // That is the exact profile the client sends when it starts playback (including desktop/TV wrapper apps).
-let profilePromise = null;
+// Only the lookup is cached: the profile itself depends on the item.
+let appHostPromise = null;
 function getProfile(item) {
-    profilePromise ||= (async () => {
+    appHostPromise ||= (async () => {
         const chunk = window.webpackChunk || Object.keys(window).filter(k => k.startsWith('webpackChunk')).map(k => window[k])[0];
         if (!chunk) throw new Error('web client internals not found');
         let req;
@@ -127,17 +128,17 @@ function getProfile(item) {
             try { exp = req(id); } catch { continue; }
             for (const value of Object.values(exp || {})) {
                 if (value && typeof value === 'object' && typeof value.getDeviceProfile === 'function') {
-                    return value.getDeviceProfile(item);
+                    return value;
                 }
             }
         }
         throw new Error('device profile not found in web client');
     })();
-    profilePromise.catch(() => { profilePromise = null; });
-    return profilePromise;
+    appHostPromise.catch(() => { appHostPromise = null; });
+    return appHostPromise.then(appHost => appHost.getDeviceProfile(item));
 }
 
-async function check(itemId, sourceId, audioIndex, subtitleIndex) {
+export async function check(itemId, sourceId, audioIndex, subtitleIndex) {
     const api = window.ApiClient;
     const userId = api.getCurrentUserId();
     const item = await api.getItem(userId, itemId);
@@ -199,7 +200,9 @@ async function tick() {
     else page.querySelectorAll('.pc-strip, .playCheckPill').forEach(e => e.remove());
 }
 
-if (typeof document !== 'undefined') {
+// The flag keeps a second copy of this module (loaded under another URL) from polling too.
+if (typeof document !== 'undefined' && !window.playCheckStarted) {
+    window.playCheckStarted = true;
     // Track changes re-check at once; the interval catches navigation between items.
     document.addEventListener('change', e => {
         if (e.target instanceof HTMLSelectElement && e.target.closest('.itemDetailPage')) tick();
