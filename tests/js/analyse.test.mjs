@@ -1,7 +1,7 @@
 // Run with: node --test tests/js/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyse, category, playable } from '../../src/Jellyfin.Plugin.PlayCheck/Web/playcheck.mjs';
+import { analyse, category, playable, savedMaxBitrate } from '../../src/Jellyfin.Plugin.PlayCheck/Web/playcheck.mjs';
 
 test('only playable items get a strip', () => {
     assert.deepEqual(['Video', 'Audio', 'Unknown', 'Photo', undefined].map(MediaType => playable({ MediaType })), [true, true, false, false, false]);
@@ -68,4 +68,16 @@ test('reason categories', () => {
     assert.equal(category('SecondaryAudioNotSupported'), 'audio');
     assert.equal(category('SubtitleCodecNotSupported'), 'subtitle');
     assert.equal(category('ContainerBitrateExceedsLimit'), 'container');
+});
+
+test('savedMaxBitrate mirrors jellyfin-web playback settings', () => {
+    const store = items => ({ getItem: k => items[k] ?? null });
+    const fixed = (net, value) => ({ [`enableautobitratebitrate-Video-${net}`]: 'false', [`maxbitrate-Video-${net}`]: value });
+    assert.equal(savedMaxBitrate(store(fixed(false, '8000000')), false, 'Video', 120e6), 8e6);
+    assert.equal(savedMaxBitrate(store(fixed(true, '40000000')), true, 'Video', 120e6), 40e6);
+    assert.equal(savedMaxBitrate(store(fixed(true, '40000000')), false, 'Video', 120e6), 120e6); // other network is still auto
+    assert.equal(savedMaxBitrate(store({}), false, 'Video', 120e6), 120e6); // auto is the default
+    assert.equal(savedMaxBitrate(store({ 'maxbitrate-Video-false': '4000000' }), false, 'Video', 120e6), 120e6); // auto ignores an old fixed value
+    assert.equal(savedMaxBitrate(store({ 'enableautobitratebitrate-Video-true': 'false' }), true, 'Video', 120e6), 1.5e6); // jellyfin-web default
+    assert.equal(savedMaxBitrate(store({ 'maxbitrate-Audio-true': '1' }), true, 'Audio', 120e6), 150e6);
 });
