@@ -137,15 +137,13 @@ function getProfile(item) {
     return profilePromise;
 }
 
-async function check(itemId, sourceId, audioIndex, subtitleIndex) {
+async function check(item, sourceId, audioIndex, subtitleIndex) {
     const api = window.ApiClient;
     const userId = api.getCurrentUserId();
-    const item = await api.getItem(userId, itemId);
-    if (item.MediaType !== 'Video' && item.MediaType !== 'Audio') return null;
     const profile = await getProfile(item);
     const info = await api.ajax({
         type: 'POST',
-        url: api.getUrl(`Items/${itemId}/PlaybackInfo`),
+        url: api.getUrl(`Items/${item.Id}/PlaybackInfo`),
         contentType: 'application/json',
         dataType: 'json',
         data: JSON.stringify({
@@ -185,11 +183,17 @@ async function tick() {
     page.playCheck = { key };
     if (state && state.id !== id) page.querySelectorAll('.pc-strip, .playCheckPill').forEach(e => e.remove());
     page.playCheck.id = id;
-    render(page, { loading: true });
+    page.querySelector('.pc-strip')?.classList.add('pc-loading'); // same item, new selection: dim at once
 
-    let result;
+    let result = null;
     try {
-        result = await check(id, sourceId, audio, subtitle);
+        const item = await window.ApiClient.getItem(window.ApiClient.getCurrentUserId(), id);
+        if (page.playCheck.key !== key) return;
+        // Series, seasons, people etc. have nothing to play: show no strip, not even the placeholder
+        if (item.MediaType === 'Video' || item.MediaType === 'Audio') {
+            render(page, { loading: true });
+            result = await check(item, sourceId, audio, subtitle);
+        }
     } catch (e) {
         result = { error: t('checkFailed', { message: (e && e.message) || e }) };
     }
