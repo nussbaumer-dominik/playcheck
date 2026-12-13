@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "062ae9da-0f0e-4171-a191-040d1cd0ebd8",
+    "name": "PlayCheck",
+    "description": "Shows client media capabilities and whether an item direct plays or transcodes.",
+    "overview": "Records each client's device profile (codecs, containers, limits) on a dashboard page, and shows on the item detail page whether the current client will direct play, direct stream or transcode, and why (video, audio, container, subtitles).",
+    "owner": "nussbaumer-dominik",
+    "category": "General",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "changelog": "Initial release",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/nussbaumer-dominik/jellyfin-plugin-playcheck/releases/download/v1.0.0/playcheck_1.0.0.0.zip",
+        "checksum": "cd3df72573561d4b90b1c6403f0f08ae",
+        "timestamp": "2026-12-13T13:54:48Z"
+      }
+    ]
+  }
+]
