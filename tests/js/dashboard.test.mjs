@@ -74,10 +74,12 @@ function fakeWeb(t, { items = [{ Id: 'i1' }], clients = [], getItems } = {}) {
             getJSON: async () => { calls.lists++; return clients; },
             getItems: getItems || (async () => ({ Items: items })),
             getItem: async () => ({ MediaType: 'Video' }),
+            getEndpointInfo: async () => ({ IsInNetwork: true }),
             ajax: async o => { calls.posts.push(o); return { ErrorCode: 'NoCompatibleStream' }; }
         }
     };
-    t.after(() => { delete globalThis.window; });
+    globalThis.localStorage = { getItem: () => null }; // playback quality on Auto
+    t.after(() => { delete globalThis.window; delete globalThis.localStorage; });
     calls.show = (host, list, note) => calls.shown.push({ list, note });
     return calls;
 }
