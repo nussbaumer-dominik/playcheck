@@ -6,6 +6,8 @@ import { check } from '../../src/Jellyfin.Plugin.PlayCheck/Web/playcheck.mjs';
 
 // A real device profile sent by Jellyfin Web 12.4 in Chrome on macOS.
 const chrome = JSON.parse(readFileSync(new URL('./fixtures/chrome-web-profile.json', import.meta.url)));
+// The direct play, codec and subtitle parts of a real profile sent by Jellyfin Web on an LG TV (webOS).
+const lg = JSON.parse(readFileSync(new URL('./fixtures/lg-webos-profile.json', import.meta.url)));
 const row = (label, profile) => ROWS.find(r => r[1] === label)[3](profile);
 
 test('matrix rows from the Chrome profile', () => {
@@ -30,6 +32,25 @@ test('empty codec fields mean any codec', () => {
     assert.equal(row('AV1', tv), true);
     assert.equal(row('PGS', tv), 'direct');
     assert.equal(row('ASS · SSA', tv), 'burn');
+});
+
+test('matrix rows from the LG TV profile', () => {
+    // "Any codec" for wmv, asf, avi and mpg must not tick codecs the TV doesn't list for mkv and mp4.
+    const labels = ['HEVC', 'HEVC HDR', 'Dolby Vision', 'AV1', 'AC3', 'E-AC3', 'DTS', 'TrueHD', 'FLAC'];
+    assert.deepEqual(labels.map(l => row(l, lg)), [true, true, true, true, true, true, false, false, true]);
+
+    // Without AV1 the Dolby Vision answer comes from HEVC, whose stricter limit is for all containers but "-mp4,ts,mkv".
+    const noAv1 = JSON.parse(JSON.stringify(lg).replaceAll(',av1', ''));
+    assert.equal(row('AV1', noAv1), false);
+    assert.equal(row('Dolby Vision', noAv1), true);
+});
+
+test('HDR counts only in a container the codec plays in', () => {
+    const tv = {
+        DirectPlayProfiles: [{ Type: 'Video', Container: 'mkv', VideoCodec: 'hevc' }, { Type: 'Video', Container: 'mp4', VideoCodec: 'h264' }],
+        CodecProfiles: [{ Type: 'Video', Codec: 'hevc', Container: 'mkv', Conditions: [{ Condition: 'EqualsAny', Property: 'VideoRangeType', Value: 'SDR' }] }]
+    };
+    assert.deepEqual(['HEVC', 'HEVC HDR', 'Dolby Vision'].map(l => row(l, tv)), [true, false, false]);
 });
 
 test('codec limits in plain language', () => {

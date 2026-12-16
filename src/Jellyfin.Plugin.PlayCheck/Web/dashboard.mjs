@@ -3,21 +3,23 @@ import { t, locale, relativeTime, bitrate } from './i18n.mjs';
 import { ensureStyles, icon, el } from './theme.mjs';
 
 const list = s => (s || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
-const covers = (field, codec) => !field || list(field).includes(codec); // empty field = any codec
+// Like the server's ContainerHelper: an empty field covers everything, a leading "-" everything but the list.
+const covers = (field, value) => !field || (field.startsWith('-') ? !list(field.slice(1)).includes(value) : list(field).includes(value));
 const videoProfiles = p => (p.DirectPlayProfiles || []).filter(d => d.Type === 'Video');
 
-function videoDirect(profile, codec) {
-    return videoProfiles(profile).some(d => covers(d.VideoCodec, codec));
-}
+// "Any codec" counts only for these: LG and Samsung TVs send it for asf, wmv, avi and mpg, which says nothing about TrueHD in an mkv.
+const CONTAINERS = ['mkv', 'mp4'];
+const direct = (profile, field, codec) => videoProfiles(profile)
+    .some(d => covers(d[field], codec) && (d[field] || CONTAINERS.some(c => covers(d.Container, c))));
 
-function audioDirect(profile, codecs) {
-    return videoProfiles(profile).some(d => codecs.some(c => covers(d.AudioCodec, c)));
-}
+const videoDirect = (profile, codec) => direct(profile, 'VideoCodec', codec);
+const audioDirect = (profile, codecs) => codecs.some(c => direct(profile, 'AudioCodec', c));
 
-/** Whether a codec's profile conditions allow a video range type (SDR, HDR10, DOVI…); no condition = allowed. */
-function rangeAllowed(profile, codec, range) {
-    return (profile.CodecProfiles || [])
-        .filter(cp => cp.Type === 'Video' && covers(cp.Codec, codec))
+/** Whether a codec plays with a video range type (SDR, HDR10, DOVI…) in mkv or mp4; no condition on the range = allowed. */
+function rangeDirect(profile, codec, range) {
+    const plays = container => videoProfiles(profile).some(d => covers(d.VideoCodec, codec) && covers(d.Container, container));
+    return CONTAINERS.filter(plays).some(container => (profile.CodecProfiles || [])
+        .filter(cp => cp.Type === 'Video' && covers(cp.Codec, codec) && covers(cp.Container, container))
         .flatMap(cp => cp.Conditions || [])
         .filter(c => c.Property === 'VideoRangeType')
         .every(c => {
@@ -25,10 +27,10 @@ function rangeAllowed(profile, codec, range) {
             if (c.Condition === 'EqualsAny' || c.Condition === 'Equals') return values.includes(range);
             if (c.Condition === 'NotEquals') return !values.includes(range);
             return true;
-        });
+        }));
 }
 
-const hdr = (profile, codecs, ranges) => codecs.some(c => videoDirect(profile, c) && ranges.some(r => rangeAllowed(profile, c, r)));
+const hdr = (profile, codecs, ranges) => codecs.some(c => ranges.some(r => rangeDirect(profile, c, r)));
 // Any Dolby Vision variant counts, including profiles with an HDR10/HLG/SDR base layer (e.g. profile 8).
 const DOVI = ['DOVI', 'DOVIWithHDR10', 'DOVIWithHLG', 'DOVIWithSDR'];
 
