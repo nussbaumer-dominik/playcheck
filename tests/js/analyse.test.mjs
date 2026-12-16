@@ -56,6 +56,20 @@ test('video and audio converted', () => {
     assert.equal(r.summary, 'bothConverted');
 });
 
+test('bitrate limit: video is converted only when it does not fit', () => {
+    const run = (BitRate, limit) => analyse({
+        Container: 'mkv', MediaStreams: [{ ...streams[0], BitRate }, streams[1]],
+        TranscodingUrl: url(`VideoBitrate=${limit}&TranscodeReasons=ContainerBitrateExceedsLimit,AudioCodecNotSupported`)
+    }, 1, -1);
+    const over = run(24e6, 7360000);
+    assert.equal(over.summary, 'bothConverted');
+    assert.equal(over.parts.video.state, 'converted');
+    assert.equal(over.parts.video.target, 'H264');
+    assert.deepEqual(over.parts.container.reasons, ['ContainerBitrateExceedsLimit']);
+    assert.equal(run(24e6, 27e6).summary, 'audioOnly'); // only the audio pushed the file over the limit
+    assert.equal(run(undefined, 27e6).summary, 'bothConverted'); // the server never copies video of unknown bitrate
+});
+
 test('transcode without reasons', () => {
     const r = analyse({ Container: 'mkv', MediaStreams: streams, TranscodingUrl: '/videos/x/master.m3u8?VideoCodec=h264' }, 1, -1);
     assert.equal(r.summary, 'unknownReason');
@@ -77,6 +91,7 @@ test('savedMaxBitrate mirrors jellyfin-web playback settings', () => {
     assert.equal(savedMaxBitrate(store(fixed(true, '40000000')), true, 'Video', 120e6), 40e6);
     assert.equal(savedMaxBitrate(store(fixed(true, '40000000')), false, 'Video', 120e6), 120e6); // other network is still auto
     assert.equal(savedMaxBitrate(store({}), false, 'Video', 120e6), 120e6); // auto is the default
+    assert.equal(savedMaxBitrate(store({}), true, 'Video', undefined), 120e6); // Jellyfin Media Player's profile has no maximum
     assert.equal(savedMaxBitrate(store({ 'maxbitrate-Video-false': '4000000' }), false, 'Video', 120e6), 120e6); // auto ignores an old fixed value
     assert.equal(savedMaxBitrate(store({ 'enableautobitratebitrate-Video-true': 'false' }), true, 'Video', 120e6), 1.5e6); // jellyfin-web default
     assert.equal(savedMaxBitrate(store({ 'maxbitrate-Audio-true': '1' }), true, 'Audio', 120e6), 150e6);

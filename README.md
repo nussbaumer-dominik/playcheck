@@ -41,7 +41,7 @@ Requires Jellyfin **12.4**.
 
 - The detail-page strip only appears in the **web client** and apps that embed it (e.g. Jellyfin Media Player). Native apps (Android TV, Swiftfin, Infuse, …) can't show it, but they do appear on the clients page once they open or play something.
 - The web client doesn't publish its device profile, so the script finds it inside the web client's bundled code. A future web client update could break that; the strip then says "check failed" instead of guessing.
-- Bitrate: the check uses the quality set in the web client's **Settings → Playback** (home network or internet, whichever you're on). In Auto mode (the default) it uses the profile maximum (120 Mbps), because playback measures the connection first and that can't be predicted. A quality you pick in the player during playback is not used.
+- Bitrate: the check uses the quality set in the web client's **Settings → Playback** (home network or internet, whichever you're on). In Auto mode (the default) it uses the profile maximum (120 Mbps, also when the profile has none, as in Jellyfin Media Player), because playback measures the connection first and that can't be predicted. A quality you pick in the player during playback is not used.
 
 ## Development
 

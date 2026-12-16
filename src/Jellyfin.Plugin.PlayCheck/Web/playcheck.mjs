@@ -38,7 +38,10 @@ export function analyse(source, audioIndex, subtitleIndex) {
     const method = source.SupportsDirectPlay ? 'DirectPlay' : source.SupportsDirectStream ? 'DirectStream' : 'Transcode';
     const transcoding = method === 'Transcode';
     const passState = method === 'DirectPlay' ? 'direct' : 'copied';
-    const videoConverted = transcoding && (of('video').length > 0 || burnIn);
+    // The server copies video only if its bitrate is known and fits what the limit leaves for video.
+    const videoLimit = Number(query.get('VideoBitrate'));
+    const videoOverLimit = !!video && videoLimit > 0 && !(video.BitRate <= videoLimit);
+    const videoConverted = transcoding && (of('video').length > 0 || burnIn || videoOverLimit);
     const audioConverted = transcoding && of('audio').length > 0;
 
     const parts = {
@@ -115,8 +118,9 @@ function render(page, result) {
 /**
  * The bitrate jellyfin-web plays with: the quality picked in Settings → Playback.
  * Mirrors jellyfin-web's appSettings, which reads these localStorage keys.
+ * Jellyfin Media Player's profile has no maximum, and without one the server assumes 8 Mbps: use jellyfin-web's 120 Mbps.
  */
-export function savedMaxBitrate(storage, isInNetwork, mediaType, profileMax) {
+export function savedMaxBitrate(storage, isInNetwork, mediaType, profileMax = 120000000) {
     if (isInNetwork && mediaType === 'Audio') return 150000000;
     // Auto (the default): playback measures the connection first, and the saved value may be an old fixed choice.
     if (storage.getItem(`enableautobitratebitrate-${mediaType}-${isInNetwork}`) !== 'false') return profileMax;
