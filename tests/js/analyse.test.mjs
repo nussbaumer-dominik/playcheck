@@ -88,6 +88,29 @@ test('container problem reported as transcode: still only a remux', () => {
     assert.equal(r.parts.container.state, 'remuxed');
 });
 
+test('transcoding turned off for the user: streams are sent as they are', () => {
+    const noVideo = { EnableVideoPlaybackTranscoding: false, EnableAudioPlaybackTranscoding: true };
+    const none = { EnableVideoPlaybackTranscoding: false, EnableAudioPlaybackTranscoding: false };
+    const run = (reasons, sub, policy) => analyse({ Container: 'mkv', MediaStreams: streams, TranscodingUrl: url('TranscodeReasons=' + reasons) }, 1, sub, policy);
+
+    const mixed = run('VideoCodecNotSupported,AudioCodecNotSupported', -1, noVideo);
+    assert.equal(mixed.summary, 'notAllowed');
+    assert.deepEqual([mixed.parts.video.state, mixed.parts.video.target], ['blocked', undefined]);
+    assert.deepEqual([mixed.parts.audio.state, mixed.parts.audio.target], ['converted', 'AAC']);
+
+    const burn = run('SubtitleCodecNotSupported', 2, noVideo);
+    assert.deepEqual([burn.summary, burn.parts.video.state, burn.parts.subtitle.state], ['notAllowed', 'blocked', 'blocked']);
+
+    assert.equal(run('AudioCodecNotSupported', -1, noVideo).summary, 'audioOnly'); // the audio may still be converted
+    assert.equal(run('ContainerNotSupported', -1, none).summary, 'remuxOnly'); // repackaging needs no transcoding
+
+    const refused = analyse({ Container: 'mkv', MediaStreams: streams }, 1, -1, none); // no TranscodingUrl
+    assert.equal(refused.summary, 'notAllowed');
+    assert.deepEqual(Object.values(refused.parts).map(p => p.state), ['blocked', 'blocked', 'blocked']);
+
+    assert.equal(analyse({ SupportsDirectPlay: true, Container: 'mkv', MediaStreams: streams }, 1, -1, none).summary, 'playsAsIs');
+});
+
 test('transcode without reasons', () => {
     const r = analyse({ Container: 'mkv', MediaStreams: streams, TranscodingUrl: '/videos/x/master.m3u8?VideoCodec=h264' }, 1, -1);
     assert.equal(r.summary, 'unknownReason');
