@@ -1,0 +1,42 @@
+{
+  "MaxStreamingBitrate": 120000000,
+  "DirectPlayProfiles": [
+    { "Container": "webm", "AudioCodec": "vorbis,opus", "VideoCodec": "vp8,vp9,av1", "Type": "Video" },
+    { "Container": "mp4,m4v", "AudioCodec": "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,opus,flac,vorbis", "VideoCodec": "h264,hevc,mpeg2video,vc1,vp9,av1", "Type": "Video" },
+    { "Container": "mkv", "AudioCodec": "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,opus,flac,vorbis", "VideoCodec": "h264,hevc,mpeg2video,vc1,vp9,av1", "Type": "Video" },
+    { "Container": "m2ts", "AudioCodec": "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,opus,flac,vorbis", "VideoCodec": "h264,vc1,mpeg2video", "Type": "Video" },
+    { "Container": "wmv", "AudioCodec": "", "VideoCodec": "", "Type": "Video" },
+    { "Container": "ts,mpegts", "AudioCodec": "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,opus,flac,vorbis", "VideoCodec": "h264,hevc,vc1,mpeg2video", "Type": "Video" },
+    { "Container": "asf", "AudioCodec": "", "VideoCodec": "", "Type": "Video" },
+    { "Container": "avi", "AudioCodec": "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,opus,flac,vorbis", "VideoCodec": "", "Type": "Video" },
+    { "Container": "mpg", "AudioCodec": "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,opus,flac,vorbis", "VideoCodec": "", "Type": "Video" },
+    { "Container": "mpeg", "AudioCodec": "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,opus,flac,vorbis", "VideoCodec": "", "Type": "Video" },
+    { "Container": "mov", "AudioCodec": "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,opus,flac,vorbis", "VideoCodec": "h264", "Type": "Video" },
+    { "Container": "hls", "AudioCodec": "aac,mp3,ac3,eac3,mp2", "VideoCodec": "h264,hevc", "Type": "Video" }
+  ],
+  "CodecProfiles": [
+    { "Type": "VideoAudio", "Codec": "flac", "Container": null, "Conditions": [
+      { "Condition": "LessThanEqual", "Property": "AudioChannels", "Value": "2", "IsRequired": false }] },
+    { "Type": "Video", "Codec": "h264", "Container": null, "Conditions": [
+      { "Condition": "EqualsAny", "Property": "VideoProfile", "Value": "high|main|baseline|constrained baseline", "IsRequired": false },
+      { "Condition": "EqualsAny", "Property": "VideoRangeType", "Value": "SDR", "IsRequired": false },
+      { "Condition": "LessThanEqual", "Property": "VideoLevel", "Value": "52", "IsRequired": false }] },
+    { "Type": "Video", "Codec": "hevc", "Container": "-mp4,ts,mkv", "Conditions": [
+      { "Condition": "EqualsAny", "Property": "VideoRangeType", "Value": "SDR|HDR10|HDR10Plus|HLG", "IsRequired": false }] },
+    { "Type": "Video", "Codec": "hevc", "Container": null, "Conditions": [
+      { "Condition": "EqualsAny", "Property": "VideoProfile", "Value": "main|main 10", "IsRequired": false },
+      { "Condition": "EqualsAny", "Property": "VideoRangeType", "Value": "SDR|HDR10|HDR10Plus|HLG|DOVI|DOVIWithHDR10|DOVIWithHLG|DOVIWithSDR|DOVIWithHDR10Plus|DOVIWithEL|DOVIWithELHDR10Plus|DOVIInvalid", "IsRequired": false },
+      { "Condition": "LessThanEqual", "Property": "VideoLevel", "Value": "186", "IsRequired": false }] },
+    { "Type": "Video", "Codec": "vp9", "Container": null, "Conditions": [
+      { "Condition": "EqualsAny", "Property": "VideoRangeType", "Value": "SDR|HDR10|HDR10Plus|HLG", "IsRequired": false }] },
+    { "Type": "Video", "Codec": "av1", "Container": null, "Conditions": [
+      { "Condition": "EqualsAny", "Property": "VideoProfile", "Value": "main", "IsRequired": false },
+      { "Condition": "EqualsAny", "Property": "VideoRangeType", "Value": "SDR|HDR10|HDR10Plus|HLG|DOVI|DOVIWithHDR10|DOVIWithHLG|DOVIWithSDR|DOVIWithHDR10Plus|DOVIWithEL|DOVIWithELHDR10Plus|DOVIInvalid", "IsRequired": false },
+      { "Condition": "LessThanEqual", "Property": "VideoLevel", "Value": "19", "IsRequired": false }] }
+  ],
+  "SubtitleProfiles": [
+    { "Format": "vtt", "Method": "External" },
+    { "Format": "ass", "Method": "External" },
+    { "Format": "ssa", "Method": "External" }
+  ]
+}
