@@ -45,6 +45,14 @@ test('matrix rows from the LG TV profile', () => {
     assert.equal(row('Dolby Vision', noAv1), true);
 });
 
+test('HDR counts only in a container the codec plays in', () => {
+    const tv = {
+        DirectPlayProfiles: [{ Type: 'Video', Container: 'mkv', VideoCodec: 'hevc' }, { Type: 'Video', Container: 'mp4', VideoCodec: 'h264' }],
+        CodecProfiles: [{ Type: 'Video', Codec: 'hevc', Container: 'mkv', Conditions: [{ Condition: 'EqualsAny', Property: 'VideoRangeType', Value: 'SDR' }] }]
+    };
+    assert.deepEqual(['HEVC', 'HEVC HDR', 'Dolby Vision'].map(l => row(l, tv)), [true, false, false]);
+});
+
 test('codec limits in plain language', () => {
     const rows = limits(chrome, 'en');
     const h264 = rows.find(r => r.codec === 'H264');

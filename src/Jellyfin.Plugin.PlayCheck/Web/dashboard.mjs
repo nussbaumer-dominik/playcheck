@@ -15,9 +15,10 @@ const direct = (profile, field, codec) => videoProfiles(profile)
 const videoDirect = (profile, codec) => direct(profile, 'VideoCodec', codec);
 const audioDirect = (profile, codecs) => codecs.some(c => direct(profile, 'AudioCodec', c));
 
-/** Whether a codec's profile conditions allow a video range type (SDR, HDR10, DOVI…) in mkv or mp4; no condition = allowed. */
-function rangeAllowed(profile, codec, range) {
-    return CONTAINERS.some(container => (profile.CodecProfiles || [])
+/** Whether a codec plays with a video range type (SDR, HDR10, DOVI…) in mkv or mp4; no condition on the range = allowed. */
+function rangeDirect(profile, codec, range) {
+    const plays = container => videoProfiles(profile).some(d => covers(d.VideoCodec, codec) && covers(d.Container, container));
+    return CONTAINERS.filter(plays).some(container => (profile.CodecProfiles || [])
         .filter(cp => cp.Type === 'Video' && covers(cp.Codec, codec) && covers(cp.Container, container))
         .flatMap(cp => cp.Conditions || [])
         .filter(c => c.Property === 'VideoRangeType')
@@ -29,7 +30,7 @@ function rangeAllowed(profile, codec, range) {
         }));
 }
 
-const hdr = (profile, codecs, ranges) => codecs.some(c => videoDirect(profile, c) && ranges.some(r => rangeAllowed(profile, c, r)));
+const hdr = (profile, codecs, ranges) => codecs.some(c => ranges.some(r => rangeDirect(profile, c, r)));
 // Any Dolby Vision variant counts, including profiles with an HDR10/HLG/SDR base layer (e.g. profile 8).
 const DOVI = ['DOVI', 'DOVIWithHDR10', 'DOVIWithHLG', 'DOVIWithSDR'];
 
