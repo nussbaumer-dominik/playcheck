@@ -22,9 +22,10 @@ export function describe(stream) {
 
 /**
  * Turns one media source from the server's PlaybackInfo answer into what the strip shows.
- * Each part has a state: direct | copied | remuxed | converted | external | burned.
+ * Each part has a state: direct | copied | remuxed | converted | external | burned | blocked.
+ * blocked: would need transcoding, but the user's policy doesn't allow it, so the server sends the stream as it is.
  */
-export function analyse(source, audioIndex, subtitleIndex) {
+export function analyse(source, audioIndex, subtitleIndex, policy = {}) {
     const query = new URLSearchParams((source.TranscodingUrl || '').split('?')[1] || '');
     const reasons = (query.get('TranscodeReasons') || '').split(',').filter(Boolean);
     const target = name => (query.get(name) || '').split(',')[0].toUpperCase() || undefined;
@@ -38,24 +39,37 @@ export function analyse(source, audioIndex, subtitleIndex) {
     const method = source.SupportsDirectPlay ? 'DirectPlay' : source.SupportsDirectStream ? 'DirectStream' : 'Transcode';
     const transcoding = method === 'Transcode';
     const passState = method === 'DirectPlay' ? 'direct' : 'copied';
-    const videoConverted = transcoding && (of('video').length > 0 || burnIn);
-    const audioConverted = transcoding && of('audio').length > 0;
+    // The server re-encodes streams above these limits without giving a reason for the stream itself.
+    const over = (value, name) => query.has(name) && value > Number(query.get(name));
+    // It also never copies video of unknown bitrate, except from live streams (opened only when playback starts).
+    const videoOverLimit = !!video && (over(video.BitRate ?? (source.RequiresOpening ? 0 : Infinity), 'VideoBitrate') || over(video.Width, 'MaxWidth'));
+    const needsVideo = transcoding && (of('video').length > 0 || burnIn || videoOverLimit);
+    const needsAudio = transcoding && (of('audio').length > 0 || over(audio?.BitRate, 'AudioBitrate'));
+    const noVideo = policy.EnableVideoPlaybackTranscoding === false;
+    const noAudio = policy.EnableAudioPlaybackTranscoding === false;
+    // With everything turned off the server offers no URL at all: nothing plays.
+    const refused = transcoding && !source.TranscodingUrl && noAudio && (noVideo || !video);
+    const videoBlocked = refused || (needsVideo && noVideo);
+    const audioBlocked = refused || (needsAudio && noAudio);
+    const videoConverted = needsVideo && !videoBlocked;
+    const audioConverted = needsAudio && !audioBlocked;
 
     const parts = {
-        container: { value: (source.Container || '').toUpperCase(), state: method === 'DirectPlay' ? 'direct' : 'remuxed', reasons: of('container') }
+        container: { value: (source.Container || '').toUpperCase(), state: refused ? 'blocked' : method === 'DirectPlay' ? 'direct' : 'remuxed', reasons: of('container') }
     };
-    if (video) parts.video = { value: describe(video), state: videoConverted ? 'converted' : passState, reasons: of('video'), target: videoConverted ? target('VideoCodec') : undefined };
-    if (audio) parts.audio = { value: describe(audio), state: audioConverted ? 'converted' : passState, reasons: of('audio'), target: audioConverted ? target('AudioCodec') : undefined };
-    if (sub) parts.subtitle = { value: describe(sub), state: burnIn ? 'burned' : sub.DeliveryMethod === 'Embed' ? passState : 'external', reasons: of('subtitle') };
+    if (video) parts.video = { value: describe(video), state: videoBlocked ? 'blocked' : videoConverted ? 'converted' : passState, reasons: of('video'), target: videoConverted ? target('VideoCodec') : undefined };
+    if (audio) parts.audio = { value: describe(audio), state: audioBlocked ? 'blocked' : audioConverted ? 'converted' : passState, reasons: of('audio'), target: audioConverted ? target('AudioCodec') : undefined };
+    if (sub) parts.subtitle = { value: describe(sub), state: refused || (burnIn && videoBlocked) ? 'blocked' : burnIn ? 'burned' : sub.DeliveryMethod === 'Embed' ? passState : 'external', reasons: of('subtitle') };
 
     let summary = 'playsAsIs';
     if (method === 'DirectStream') summary = 'remuxOnly';
     else if (transcoding) {
-        if (burnIn) summary = 'burnIn';
+        if (videoBlocked || audioBlocked) summary = 'notAllowed';
+        else if (burnIn) summary = 'burnIn';
         else if (videoConverted && audioConverted) summary = 'bothConverted';
         else if (videoConverted) summary = 'videoConverted';
         else if (audioConverted) summary = 'audioOnly';
-        else summary = 'unknownReason';
+        else summary = reasons.length ? 'remuxOnly' : 'unknownReason';
     }
     return { method, summary, parts, reasons };
 }
@@ -64,7 +78,7 @@ const TONE = { DirectPlay: 'ok', DirectStream: 'ok', Transcode: 'warn' };
 const CHANNEL = { ok: '--pc-ok', warn: '--pc-warn', error: '--pc-error' };
 
 function statusLine(part) {
-    const bad = part.state === 'converted' || part.state === 'burned' || part.reasons.length > 0;
+    const bad = ['converted', 'burned', 'blocked'].includes(part.state) || part.reasons.length > 0;
     const text = part.reasons.length ? part.reasons.map(r => t('reason.' + r)).join(', ') : t('state.' + part.state);
     return el('div', { class: 'pc-status ' + (bad ? 'pc-warn' : 'pc-muted') }, icon(bad ? 'sync' : 'check_circle', bad ? 'warn' : 'ok'), text);
 }
@@ -115,8 +129,9 @@ function render(page, result) {
 /**
  * The bitrate jellyfin-web plays with: the quality picked in Settings → Playback.
  * Mirrors jellyfin-web's appSettings, which reads these localStorage keys.
+ * Jellyfin Media Player's profile has no maximum, and without one the server assumes 8 Mbps: use jellyfin-web's 120 Mbps.
  */
-export function savedMaxBitrate(storage, isInNetwork, mediaType, profileMax) {
+export function savedMaxBitrate(storage, isInNetwork, mediaType, profileMax = 120000000) {
     if (isInNetwork && mediaType === 'Audio') return 150000000;
     // Auto (the default): playback measures the connection first, and the saved value may be an old fixed choice.
     if (storage.getItem(`enableautobitratebitrate-${mediaType}-${isInNetwork}`) !== 'false') return profileMax;
@@ -168,6 +183,7 @@ async function checkItem(item, sourceId, audioIndex, subtitleIndex) {
     const profile = await getProfile(item);
     // Only filled after jellyfin-web first plays something; fetch it (cached) like playback does.
     const endpoint = await api.getEndpointInfo().catch(() => ({}));
+    const user = await api.getCurrentUser().catch(() => ({}));
     const info = await api.ajax({
         type: 'POST',
         url: api.getUrl(`Items/${item.Id}/PlaybackInfo`),
@@ -189,7 +205,7 @@ async function checkItem(item, sourceId, audioIndex, subtitleIndex) {
     const errorCode = info.ErrorCode || (info.MediaSources.length ? null : 'NoCompatibleStream');
     if (errorCode) return { error: t('notPlayable', { code: errorCode }) };
     const source = info.MediaSources.find(s => s.Id === sourceId) || info.MediaSources[0];
-    return analyse(source, audioIndex, subtitleIndex);
+    return analyse(source, audioIndex, subtitleIndex, user.Policy);
 }
 
 const clear = page => page.querySelectorAll('.pc-strip, .playCheckPill').forEach(e => e.remove());

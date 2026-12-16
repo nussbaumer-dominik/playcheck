@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ROWS, limits, transcodeTarget, deviceIcon, registerSelf, load } from '../../src/Jellyfin.Plugin.PlayCheck/Web/dashboard.mjs';
+import { check } from '../../src/Jellyfin.Plugin.PlayCheck/Web/playcheck.mjs';
 
 // A real device profile sent by Jellyfin Web 12.4 in Chrome on macOS.
 const chrome = JSON.parse(readFileSync(new URL('./fixtures/chrome-web-profile.json', import.meta.url)));
@@ -75,6 +76,7 @@ function fakeWeb(t, { items = [{ Id: 'i1' }], clients = [], getItems } = {}) {
             getItems: getItems || (async () => ({ Items: items })),
             getItem: async (userId, id) => ({ Id: id, MediaType: 'Video' }),
             getEndpointInfo: async () => ({ IsInNetwork: true }),
+            getCurrentUser: async () => ({ Policy: {} }),
             ajax: async o => { calls.posts.push(o); return { ErrorCode: 'NoCompatibleStream' }; }
         }
     };
@@ -86,9 +88,19 @@ function fakeWeb(t, { items = [{ Id: 'i1' }], clients = [], getItems } = {}) {
 
 test('registerSelf sends this browser\'s profile through PlaybackInfo', async t => {
     const calls = fakeWeb(t);
+    calls.profile = { Name: 'Jellyfin Media Player' }; // sends no MaxStreamingBitrate
     await registerSelf();
     assert.equal(calls.posts[0].url, 'Items/i1/PlaybackInfo');
-    assert.deepEqual(JSON.parse(calls.posts[0].data).DeviceProfile, calls.profile);
+    const body = JSON.parse(calls.posts[0].data);
+    assert.deepEqual(body.DeviceProfile, calls.profile);
+    assert.equal(body.MaxStreamingBitrate, 120e6); // not left to the server's 8 Mbps default
+});
+
+test('the check uses the transcoding permission of the signed-in user', async t => {
+    fakeWeb(t);
+    window.ApiClient.getCurrentUser = async () => ({ Policy: { EnableVideoPlaybackTranscoding: false } });
+    window.ApiClient.ajax = async () => ({ MediaSources: [{ Id: 's', MediaStreams: [{ Type: 'Video', Index: 0 }], TranscodingUrl: '/x?TranscodeReasons=VideoCodecNotSupported' }] });
+    assert.equal((await check('i1')).summary, 'notAllowed');
 });
 
 test('registerSelf sends nothing for an empty library', async t => {
