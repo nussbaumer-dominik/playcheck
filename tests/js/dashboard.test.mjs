@@ -86,9 +86,12 @@ function fakeWeb(t, { items = [{ Id: 'i1' }], clients = [], getItems } = {}) {
 
 test('registerSelf sends this browser\'s profile through PlaybackInfo', async t => {
     const calls = fakeWeb(t);
+    calls.profile = { Name: 'Jellyfin Media Player' }; // sends no MaxStreamingBitrate
     await registerSelf();
     assert.equal(calls.posts[0].url, 'Items/i1/PlaybackInfo');
-    assert.deepEqual(JSON.parse(calls.posts[0].data).DeviceProfile, calls.profile);
+    const body = JSON.parse(calls.posts[0].data);
+    assert.deepEqual(body.DeviceProfile, calls.profile);
+    assert.equal(body.MaxStreamingBitrate, 120e6); // not left to the server's 8 Mbps default
 });
 
 test('registerSelf sends nothing for an empty library', async t => {

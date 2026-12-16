@@ -38,11 +38,12 @@ export function analyse(source, audioIndex, subtitleIndex) {
     const method = source.SupportsDirectPlay ? 'DirectPlay' : source.SupportsDirectStream ? 'DirectStream' : 'Transcode';
     const transcoding = method === 'Transcode';
     const passState = method === 'DirectPlay' ? 'direct' : 'copied';
-    // The server copies video only if its bitrate is known and fits what the limit leaves for video.
-    const videoLimit = Number(query.get('VideoBitrate'));
-    const videoOverLimit = !!video && videoLimit > 0 && !(video.BitRate <= videoLimit);
+    // The server re-encodes streams above these limits without giving a reason for the stream itself.
+    const over = (value, name) => query.has(name) && value > Number(query.get(name));
+    // It also never copies video of unknown bitrate, except from live streams (opened only when playback starts).
+    const videoOverLimit = !!video && (over(video.BitRate ?? (source.RequiresOpening ? 0 : Infinity), 'VideoBitrate') || over(video.Width, 'MaxWidth'));
     const videoConverted = transcoding && (of('video').length > 0 || burnIn || videoOverLimit);
-    const audioConverted = transcoding && of('audio').length > 0;
+    const audioConverted = transcoding && (of('audio').length > 0 || over(audio?.BitRate, 'AudioBitrate'));
 
     const parts = {
         container: { value: (source.Container || '').toUpperCase(), state: method === 'DirectPlay' ? 'direct' : 'remuxed', reasons: of('container') }
@@ -58,7 +59,7 @@ export function analyse(source, audioIndex, subtitleIndex) {
         else if (videoConverted && audioConverted) summary = 'bothConverted';
         else if (videoConverted) summary = 'videoConverted';
         else if (audioConverted) summary = 'audioOnly';
-        else summary = 'unknownReason';
+        else summary = reasons.length ? 'remuxOnly' : 'unknownReason';
     }
     return { method, summary, parts, reasons };
 }

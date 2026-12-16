@@ -57,8 +57,8 @@ test('video and audio converted', () => {
 });
 
 test('bitrate limit: video is converted only when it does not fit', () => {
-    const run = (BitRate, limit) => analyse({
-        Container: 'mkv', MediaStreams: [{ ...streams[0], BitRate }, streams[1]],
+    const run = (BitRate, limit, source) => analyse({
+        ...source, Container: 'mkv', MediaStreams: [{ ...streams[0], BitRate }, streams[1]],
         TranscodingUrl: url(`VideoBitrate=${limit}&TranscodeReasons=ContainerBitrateExceedsLimit,AudioCodecNotSupported`)
     }, 1, -1);
     const over = run(24e6, 7360000);
@@ -68,6 +68,24 @@ test('bitrate limit: video is converted only when it does not fit', () => {
     assert.deepEqual(over.parts.container.reasons, ['ContainerBitrateExceedsLimit']);
     assert.equal(run(24e6, 27e6).summary, 'audioOnly'); // only the audio pushed the file over the limit
     assert.equal(run(undefined, 27e6).summary, 'bothConverted'); // the server never copies video of unknown bitrate
+    assert.equal(run(undefined, 27e6, { RequiresOpening: true }).summary, 'audioOnly'); // except from live TV
+});
+
+test('streams above the limits in the transcoding URL are converted', () => {
+    const run = query => analyse({
+        Container: 'mkv', MediaStreams: [{ ...streams[0], BitRate: 5e6, Width: 3840 }, { Type: 'Audio', Index: 1, Codec: 'aac', BitRate: 640000 }],
+        TranscodingUrl: url(query + '&TranscodeReasons=ContainerBitrateExceedsLimit')
+    }, 1, -1).summary;
+    assert.equal(run('VideoBitrate=616000&AudioBitrate=384000'), 'bothConverted');
+    assert.equal(run('VideoBitrate=616000&AudioBitrate=640000'), 'videoConverted');
+    assert.equal(run('VideoBitrate=5000000&AudioBitrate=640000&MaxWidth=1920'), 'videoConverted');
+    assert.equal(run('VideoBitrate=5000000&AudioBitrate=640000&MaxWidth=3840'), 'remuxOnly'); // both streams fit
+});
+
+test('container problem reported as transcode: still only a remux', () => {
+    const r = analyse({ Container: 'avi', MediaStreams: streams.slice(0, 2), TranscodingUrl: url('TranscodeReasons=ContainerNotSupported') }, 1, -1);
+    assert.equal(r.summary, 'remuxOnly');
+    assert.equal(r.parts.container.state, 'remuxed');
 });
 
 test('transcode without reasons', () => {
